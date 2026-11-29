@@ -13,7 +13,7 @@ let S = null, fetchedAt = 0, chatLog = [], lastError = '';
 const now = () => S.now + (Date.now() - fetchedAt);
 const fmtDate = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const fmtDT = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-const money = n => '£' + Number(n).toFixed(2).replace(/\.00$/, '');
+const money = n => '$' + Number(n).toFixed(2).replace(/\.00$/, '');
 const todayKey = () => new Date(now()).toISOString().slice(0, 10);
 
 /* ───────────────────────── server ───────────────────────── */
@@ -782,7 +782,7 @@ R['/admin/rules'] = () => {
 
 R['/admin/settings'] = () => adminNav() + page(`<h1>Settings</h1><p class="muted mt2">Prices, reminders and automation — editable without a developer.</p>
   <form class="card stack mt6" data-form="settings">
-    <div class="grid md2"><label class="f"><span>DELTA Experience price (£)</span><input type="number" step="0.01" name="price" value="${S.settings.price}"></label><label class="f"><span>Voice note price (£)</span><input type="number" step="0.01" name="voicePrice" value="${S.settings.voicePrice}"></label>
+    <div class="grid md2"><label class="f"><span>DELTA Experience price (USD $)</span><input type="number" step="0.01" name="price" value="${S.settings.price}"></label><label class="f"><span>Voice note price (USD $)</span><input type="number" step="0.01" name="voicePrice" value="${S.settings.voicePrice}"></label>
     <label class="f"><span>Voice note question limit</span><input type="number" name="voiceQuestions" min="1" max="10" value="${S.settings.voiceQuestions}"></label><label class="f"><span>Voice note turnaround (shown to clients)</span><input type="text" name="voiceTurnaround" value="${esc(S.settings.voiceTurnaround)}"></label>
     <label class="f"><span>Renewal reminders — days before expiry (comma separated)</span><input type="text" name="reminderDays" value="${S.settings.reminderDays.join(', ')}"></label><label class="f"><span>Access per qualifying test</span><input type="text" value="${S.settings.accessMonths} months" disabled></label>
     <label class="f"><span>Minimum age to register</span><input type="number" name="minAge" min="16" max="99" value="${S.settings.minAge ?? 18}"></label></div>
@@ -796,7 +796,7 @@ R['/admin/audit'] = () => adminNav() + page(`<div class="flex between"><h1>Audit
   <h2 class="mt8">Communications sent</h2><div class="tablewrap mt3"><table><thead><tr><th>When</th><th>To</th><th>Channel</th><th>Message</th><th>Status</th></tr></thead><tbody>${S.outbox.slice(0, 60).map(o => `<tr><td class="xs">${fmtDT(o.at)}</td><td>${esc(o.to)}</td><td class="xs">${o.channel}</td><td class="sm">${esc(o.title)}</td><td class="xs">${esc(o.status || '')}</td></tr>`).join('')}</tbody></table></div>`);
 
 R['/admin/assistant'] = () => adminNav() + page(`<h1>AI Assistant</h1><p class="muted mt2">${S.assistant === 'claude' ? 'Powered by Claude. ' : 'Offline mode — add an Anthropic API key on the server to switch on Claude. '}It knows every DELTA page and rule, reads live queues, clients and content, and prepares changes you confirm. It never makes clinical decisions${S.assistant === 'claude' ? ', and client health values are only shared with it if that setting is switched on' : ''}. Every question is logged.</p>
-  <div class="card flush chat mt6"><div class="log" id="chatlog">${chatHTML('Try: “What is waiting for me today?”, “Tell me about Jo Rivera”, “Set the voice note price to £50”, “Publish Morgan\'s report”, “Mark Grace\'s sample received”.')}</div>
+  <div class="card flush chat mt6"><div class="log" id="chatlog">${chatHTML('Try: “What is waiting for me today?”, “Tell me about Jo Rivera”, “Set the voice note price to $50”, “Publish Morgan\'s report”, “Mark Grace\'s sample received”.')}</div>
   <form data-form="assistant"><input type="text" name="q" placeholder="Ask, or tell me what to change…" autocomplete="off"><button class="btn">Send</button></form></div>`, 'mid');
 
 
@@ -850,7 +850,7 @@ function aiWidget(path) {
   return `<button class="fab ${aiOpen ? 'on' : ''}" data-act="ai-toggle" aria-expanded="${aiOpen}" aria-controls="ai-drawer" aria-label="${aiOpen ? 'Close' : 'Open'} AI assistant"><span aria-hidden="true">${aiOpen ? '✕' : '✦'}</span></button>
   <section class="ai-drawer ${aiOpen ? 'open' : ''}" id="ai-drawer" aria-label="AI assistant" ${aiOpen ? '' : 'hidden'}>
     <header><b>✦ DELTA assistant</b><span class="xs muted">${S.assistant === 'claude' ? 'Powered by Claude' : 'Offline mode'} · knows every page · ${staff ? 'changes need your Confirm' : 'not medical advice'}</span></header>
-    <div class="log" id="ailog">${chatHTML(staff ? 'Hi! Ask about any page or client, see what\'s waiting, or ask me to make a change — e.g. “set the price to £275” or “publish Morgan\'s report”. Nothing changes until you tap Confirm.' : 'Hi! Ask me anything about DELTA — how it works, the six pillars, membership, your report, the podcast and videos.')}</div>
+    <div class="log" id="ailog">${chatHTML(staff ? 'Hi! Ask about any page or client, see what\'s waiting, or ask me to make a change — e.g. “set the price to $349” or “publish Morgan\'s report”. Nothing changes until you tap Confirm.' : 'Hi! Ask me anything about DELTA — how it works, the six pillars, membership, your report, the podcast and videos.')}</div>
     <div class="chips" style="padding:0 .75rem .5rem">${chips.map(c => `<button class="chip" data-act="ai-ask" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <form data-form="assistant" class="ai-form"><input type="text" name="q" placeholder="Ask the assistant…" autocomplete="off" aria-label="Message"><button class="btn xs">Send</button></form>
   </section>`;
