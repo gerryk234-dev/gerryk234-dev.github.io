@@ -181,6 +181,12 @@ function subnav(items, counts = {}) {
 }
 /* Member menu: the same row of page options at the top of every member page, starting with the Feed. */
 const MEMBER_PAGES = [['/centre/feed', '♥', 'Feed'], ['/centre/today', '☀', 'Today'], ['/portal', '◉', 'My DELTA'], ['/report', '◎', 'My report'], ['/learn', '△', 'Learn'], ['/centre/methods', '✦', 'Methods'], ['/centre', '◇', 'Community'], ['/mineral-man', '▷', 'Mineral Man'], ['/podcast', '♪', 'Podcast'], ['/laughology', '☺', 'Laughology'], ['/account', '⚙', 'Account']];
+function payGate(u) {
+  return page(`<div class="card center paygate" style="padding:2.2rem 1.6rem"><div class="kicker">One last step</div><h1 class="mt3" style="font-size:clamp(2rem,6vw,3rem)">Welcome, ${esc(u.name.split(' ')[0])}</h1>
+    <p class="muted mt3">Your account is ready. Complete your DELTA Experience payment to unlock the member portal — your test, your report, the six pillars, the Community and the DELTA Tribe.</p>
+    <div class="mt6" style="font:400 3.2rem Georgia,serif;color:var(--gold)">${money(S.settings.price)}</div><p class="xs muted">One payment · six months of full access · no recurring fee</p>
+    <a href="#/join" class="btn mt6">Pay &amp; unlock the portal</a><p class="xs mt4"><a href="#/account">My account</a> · <button class="linkbtn xs" data-act="logout">Sign out</button></p></div>`, 'narrow');
+}
 const portalNav = () => { const path = location.hash.slice(1).split('?')[0], unread = me()?.inbox.filter(n => !n.read).length;
   return `<nav class="member-bar" aria-label="My DELTA"><div class="container">${MEMBER_PAGES.map(([to, ic, l]) => `<a href="#${to}" class="${path === to ? 'active' : ''}"${path === to ? ' aria-current="page"' : ''}><span class="mb-ico" aria-hidden="true">${ic}</span>${l}${to === '/account' && unread ? `<span class="count">${unread}</span>` : ''}</a>`).join('')}</div></nav>`; };
 function adminNav() {
@@ -815,6 +821,8 @@ function render() {
   else if (parts[0] === 'centre' && parts[1]) html = R['/centre/' + parts[1]] ? R['/centre/' + parts[1]](q, parts) : centreRoom(parts[1]);
   else if (parts[0] === 'pay') html = payPage(parts[1]);
   else html = R[path] ? R[path](q, parts) : notFound();
+  /* The member portal opens once the DELTA Experience is paid for: a registered member who has never bought it sees the payment step instead. */
+  { const u = me(); if (u && u.role === 'member' && !u.purchases.some(p => p.type !== 'voice') && MEMBER_PAGES.some(([to]) => to === path && to !== '/account')) html = payGate(u); }
   } catch (e) { console.error(e); html = page(`<div class="card hl"><h1>This page didn’t load</h1><p class="muted mt3">Something went wrong showing this page. The rest of DELTA still works.</p><div class="flex mt6"><a class="btn" href="#/">Go to the homepage</a>${STATIC ? '<button class="btn ghost" data-act="start-fresh">Start the demo fresh</button>' : ''}</div><p class="xs muted mt4">Details: ${esc(e.message)}</p></div>`, 'narrow'); }
   document.body.dataset.route = parts[0] || 'home';
   document.body.classList.toggle('signed-in', !!me());
