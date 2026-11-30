@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 86" role="img" aria-label="DELTA inverted triangle">
+ <defs><linearGradient id="g" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fff1b7"/><stop offset=".42" stop-color="#dca344"/><stop offset=".8" stop-color="#f4d382"/><stop offset="1" stop-color="#a87628"/></linearGradient></defs>
+ <path d="M11 13 Q8 13 11 19 L44 73 Q50 81 56 73 L89 19 Q92 13 85 13 Z" fill="none" stroke="url(#g)" stroke-width="7" stroke-linejoin="round"/>
+</svg>
