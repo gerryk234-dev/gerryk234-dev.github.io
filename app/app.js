@@ -75,8 +75,21 @@ function socialButtons(next = '') {
 }
 const maxDob = () => { const d = new Date(now()); d.setUTCFullYear(d.getUTCFullYear() - (S.settings.minAge || 18)); return d.toISOString().slice(0, 10); };
 /* Phone, nationality and date of birth — used at registration, checkout, intake and in Account. */
+/* Phone: tap to choose the country code (flag + dialling code), then type the number. */
+const flagOf = iso => iso.replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
+function guessDial(u) {
+  const C = DeltaCountries.COUNTRIES, ph = String(u?.phone || '').replace(/[^\d+]/g, '');
+  if (ph.startsWith('+')) { const m = C.filter(([, , c]) => ph.slice(1).startsWith(c)).sort((a, b) => b[2].length - a[2].length)[0]; if (m) return [m[1], ph.slice(1 + m[2].length)]; }
+  const region = (navigator.language || '').split('-')[1]; const r = region && C.find(([, iso]) => iso === region.toUpperCase());
+  return [r ? r[1] : 'GB', u?.phone || ''];
+}
+function phoneField(u = {}, name = 'phone', label = 'Mobile phone', required = true) {
+  const [iso, num] = guessDial(u);
+  return `<div class="f"><span>${label}</span><div class="phone-row"><select name="${name}Code" class="phone-cc" aria-label="Country code">${DeltaCountries.COUNTRIES.map(([n, i, c]) => `<option value="${c}" data-iso="${i}" ${i === iso ? 'selected' : ''}>${flagOf(i)} +${c} ${esc(n)}</option>`).join('')}</select>
+    <input type="tel" name="${name}" ${required ? 'required' : ''} autocomplete="tel-national" inputmode="tel" placeholder="7700 900123" value="${esc(num)}" aria-label="${label} number"></div></div>`;
+}
 function profileFields(u = {}) {
-  return `<label class="f"><span>Mobile phone (with country code)</span><input type="tel" name="phone" required autocomplete="tel" inputmode="tel" placeholder="+44 7700 900123" value="${esc(u.phone || '')}"><span class="hint">Used for report-ready and renewal texts if you allow them.</span></label>
+  return `${phoneField(u)}<span class="hint" style="margin-top:-.4rem">Tap the flag to choose your country code. Used for report-ready and renewal texts if you allow them.</span>
     <label class="f"><span>Nationality</span><select name="nationality" required><option value="">Choose…</option>${DeltaCountries.NATIONALITIES.map(n => `<option ${u.nationality === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
     <label class="f"><span>Date of birth</span><input type="date" name="dob" required max="${maxDob()}" min="1900-01-01" value="${esc(u.dob || '')}" autocomplete="bday"><span class="hint">DELTA is for adults aged ${S.settings.minAge || 18}+. Your age also helps us screen supplement guidance safely.</span></label>`;
 }
@@ -186,6 +199,18 @@ function payGate(u) {
     <p class="muted mt3">Your account is ready. Complete your DELTA Experience payment to unlock the member portal — your test, your report, the six pillars, the Community and the DELTA Tribe.</p>
     <div class="mt6" style="font:400 3.2rem Georgia,serif;color:var(--gold)">${money(S.settings.price)}</div><p class="xs muted">One payment · six months of full access · no recurring fee</p>
     <a href="#/join" class="btn mt6">Pay &amp; unlock the portal</a><p class="xs mt4"><a href="#/account">My account</a> · <button class="linkbtn xs" data-act="logout">Sign out</button></p></div>`, 'narrow');
+}
+/* The full general information sheet, for staff (Safety page and Members). */
+function intakeSheet(u) {
+  const i = u.intake; if (!i || !i.signature) return '';
+  const row = (l, x) => x ? `<div class="is-row"><span>${l}</span><p>${esc(x)}</p></div>` : '';
+  const sy = Object.entries(i.symptoms || {}), star = sy.filter(([, v]) => v === 2).map(([k]) => k), other = sy.filter(([, v]) => v === 1).map(([k]) => k);
+  return `<details class="mt3 is-sheet"><summary class="sm"><b>General information sheet</b> — signed ${esc(i.signature)}, ${fmtDate(i.signedAt)}</summary><div class="is-grid mt3">
+    ${row('Sex', i.sex)}${row('Height', i.height != null ? i.height + ' ' + i.heightUnit : '')}${row('Weight', i.weight != null ? i.weight + ' ' + i.weightUnit : '')}${row('Address', [i.address, i.postcode, i.country].filter(Boolean).join(', '))}${row('Home phone', i.homePhone)}${row('Referred by', i.referral)}
+    ${row('Main health concerns', i.concerns)}${row('Past serious illness', i.pastIllness)}${row('Supplements', i.supplements)}${row('Medications / vaccines (5 yrs)', i.medsRaw)}
+    ${row('Breakfast', i.breakfast)}${row('Lunch', i.lunch)}${row('Dinner', i.dinner)}${row('Snacks', i.snacks)}
+    ${row('Tobacco', i.tobacco)}${row('Alcohol', i.alcohol)}${row('Sleep & rest', i.sleep)}${row('Exercise', i.exercise)}${row('Relaxes by', i.relax)}${row('Biggest stress', i.stress)}${row('Occupation', i.occupation)}${row('Holds stress in', i.stressBody)}${row('Spiritual beliefs', i.spiritual)}
+    ${row('★ Most important symptoms', star.join(', '))}${row('Other symptoms', other.join(', '))}${row('Other comments', i.otherSymptoms)}</div></details>`;
 }
 const portalNav = () => { const path = location.hash.slice(1).split('?')[0], unread = me()?.inbox.filter(n => !n.read).length;
   return `<nav class="member-bar" aria-label="My DELTA"><div class="container">${MEMBER_PAGES.map(([to, ic, l]) => `<a href="#${to}" class="${path === to ? 'active' : ''}"${path === to ? ' aria-current="page"' : ''}><span class="mb-ico" aria-hidden="true">${ic}</span>${l}${to === '/account' && unread ? `<span class="count">${unread}</span>` : ''}</a>`).join('')}</div></nav>`; };
@@ -667,7 +692,7 @@ R['/admin/members'] = () => adminNav() + page(`<h1>Members</h1><p class="muted m
       <label class="f"><span>CSV file</span><input type="file" name="csv" accept=".csv,text/csv" required></label>
       <div class="flex"><button class="btn xs">Import clients</button><a class="xs" href="samples/clients-import-sample.csv" target="_blank" rel="noopener">Download a sample CSV</a></div></form></details>` : ''}
   <div class="tablewrap mt6"><table><thead><tr><th>Member</th><th>Details</th><th>Status</th><th>Sample / workflow</th><th>Role</th><th>Expires</th><th>Tests</th><th>Actions</th></tr></thead><tbody>
-  ${S.users.map(u => { const t = latestTest(u); return `<tr><td>${esc(u.name)}<div class="xs muted">${esc(u.email)}</div></td><td class="xs muted">${esc(u.phone || '—')}<br>${esc(u.nationality || '—')}${u.dob ? ` · age ${ageOf(u)}` : ''}<br>${(u.signIn || []).filter(m => m !== 'email').map(m => PROVIDER[m] || m).join(', ')}</td><td>${u.role === 'member' ? badge(memberStatus(u)) : '<span class="xs muted">staff</span>'}</td>
+  ${S.users.map(u => { const t = latestTest(u); return `<tr><td>${esc(u.name)}<div class="xs muted">${esc(u.email)}</div>${intakeSheet(u)}</td><td class="xs muted">${esc(u.phone || '—')}<br>${esc(u.nationality || '—')}${u.dob ? ` · age ${ageOf(u)}` : ''}<br>${(u.signIn || []).filter(m => m !== 'email').map(m => PROVIDER[m] || m).join(', ')}</td><td>${u.role === 'member' ? badge(memberStatus(u)) : '<span class="xs muted">staff</span>'}</td>
     <td>${t ? `<select class="mini" data-act="set-stage" data-id="${u.id}">${STAGES.slice(2).map(([k, l]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>${!u.intake?.complete ? '<div class="xs gold">intake pending</div>' : ''}` : '—'}</td>
     <td><select class="mini" data-act="set-role" data-id="${u.id}" ${S.role === 'admin' ? '' : 'disabled'}>${['member', 'practitioner', 'admin'].map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
     <td>${u.role === 'member' ? `<input type="date" class="mini" data-act="set-expiry" data-id="${u.id}" value="${u.expiresAt ? new Date(u.expiresAt).toISOString().slice(0, 10) : ''}">` : '—'}</td>
@@ -709,7 +734,7 @@ R['/admin/safety'] = () => {
   return adminNav() + page(`<h1>Safety review</h1><p class="muted mt2">${waiting.length === 0 ? 'Nothing is waiting.' : `${waiting.length} intake${waiting.length === 1 ? '' : 's'} waiting.`} Personal programme text stays held until you clear the file. This is not a clinical sign-off — escalate to the responsible clinician where criteria are met.</p>
   ${tox.length ? `<div class="card hl mt6"><h2>Toxic-element flags</h2>${tox.map(({ u, t }) => `<p class="sm mt2">${esc(u.name)}: ${t.toxicFlags.join(', ')} above reference.</p>`).join('')}</div>` : ''}
   <div class="stack mt6">${intakes.sort((a, b) => (b.intake.review_status === 'needs_review') - (a.intake.review_status === 'needs_review')).map(u => { const t = reviewTest(u); return `<article class="card p4 sm"><div class="flex between"><span>${esc(u.name)} <span class="mono muted">${u.id}</span></span><span class="xs gold">${u.intake.review_status.replace(/_/g, ' ')}${t ? ' · ' + stageLabel(t.status) : ''}</span></div>
-    <p class="muted mt2">Pregnant: ${esc(u.intake.pregnant)} · Under 18: ${esc(u.intake.under18)}</p>${u.intake.medications ? `<p class="mt1">Medicines: ${esc(u.intake.medications)}</p>` : ''}${u.intake.conditions ? `<p class="mt1">Notes: ${esc(u.intake.conditions)}</p>` : ''}
+    <p class="muted mt2">Pregnant: ${esc(u.intake.pregnant)} · Under 18: ${esc(u.intake.under18)}</p>${u.intake.medications ? `<p class="mt1">Medicines: ${esc(u.intake.medications)}</p>` : ''}${u.intake.conditions ? `<p class="mt1">Notes: ${esc(u.intake.conditions)}</p>` : ''}${intakeSheet(u)}
     ${t?.toxicFlags?.length ? `<p class="mt1 b-bad">Toxic flags: ${t.toxicFlags.join(', ')}</p>` : ''}
     ${u.intake.review_status === 'needs_review' || t?.status === 'safety_review' ? `<form class="stack mt3" data-form="safety" data-u="${u.id}"><label class="f"><span>Review note (audited)</span><input type="text" name="note" required placeholder="e.g. Checked interactions for levothyroxine; MG-A template acceptable"></label>
       <div class="flex"><button class="btn xs" name="decision" value="clear">Clear for publishing</button><button class="btn ghost xs" name="decision" value="general">Publish chart, withhold supplements</button><button class="btn danger xs" name="decision" value="escalate">Escalate to clinician</button></div></form>` : `${u.intake.review_note ? `<p class="xs muted mt2">Note: ${esc(u.intake.review_note)}</p>` : ''}`}</article>`; }).join('') || '<p class="sm muted">No intakes yet.</p>'}</div>`, 'mid');
