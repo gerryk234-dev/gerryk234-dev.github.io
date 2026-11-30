@@ -1220,3 +1220,18 @@ main h2::after, main h3::after, .card h2::after { display: none !important; }
 body.signed-in .journey-bar, body.signed-in .next-steps { display: none; }
 .jb-steps a, .crumbs { font-family: var(--font); }
 #main:focus, main:focus { outline: none; }
+
+/* checkout: Apple Pay, Google Pay, card, PayPal */
+.pay-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin-top:.9rem}
+.pb{display:inline-flex;align-items:center;gap:.3rem;padding:.3rem .6rem;border-radius:.5rem;background:#fff;color:#111;font:600 .72rem var(--font)}.pb svg{width:1rem;height:1rem}
+.pb-applepay{background:#000;color:#fff}
+.pay-total{font-size:1.05rem;border-bottom:1px solid #c7a36a33;padding-bottom:.8rem}.pay-total b{font:400 1.8rem Georgia,serif;color:var(--gold)}
+.pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.pay-m{display:flex;align-items:center;gap:.6rem;padding:.85rem .9rem;border-radius:.8rem;border:1.5px solid #c7a36a40;background:#0c1424;color:var(--fg);font:600 .9rem var(--font);cursor:pointer;text-align:left}
+.pay-m svg{width:1.4rem;height:1.4rem;flex:none}.pay-m:hover{border-color:var(--gold)}
+.pay-m.on{border-color:var(--gold);background:#1a2340;box-shadow:0 0 0 3px #e6bc6c33}
+.pay-go{display:flex!important;align-items:center;justify-content:center;gap:.5rem}.pay-go svg{width:1.3rem;height:1.3rem}
+.pay-go.pg-applepay{background:#000!important;color:#fff!important;border-color:#000!important}
+.pay-go.pg-googlepay{background:#fff!important;color:#1f1f1f!important;border-color:#fff!important}
+.pay-go.pg-paypal{background:#ffc439!important;color:#111!important;border-color:#ffc439!important}
+@media(max-width:420px){.pay-methods{grid-template-columns:1fr}}

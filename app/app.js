@@ -380,6 +380,7 @@ R['/join'] = () => {
     <label class="chk"><input type="checkbox" name="terms" required> I accept the <a href="#/legal">terms</a> and understand DELTA is educational and does not diagnose or treat.</label>
     <label class="chk"><input type="checkbox" name="marketing"> Send me occasional DELTA news (optional).</label>
     <button class="btn block">Complete purchase & continue</button>
+    <div class="center">${payBadges()}<p class="xs muted mt2">Pay securely with Apple Pay, Google Pay, credit or debit card, or PayPal.</p></div>
     <p class="xs muted center">${S.payments === 'stripe' ? 'You\'ll pay securely on Stripe. DELTA never sees your card details.' : 'TEST MODE — no real payment is taken.'}</p>
     ${u ? '' : '<p class="xs muted center">Already a member? <a href="#/login">Sign in</a> first to renew.</p>'}
   </form><p class="center mt6"><a href="#/" class="sm muted">Back</a></p>`, 'narrow');
@@ -416,11 +417,27 @@ R['/dev/mailbox'] = () => STATIC ? page(`<h1>Dev mailbox</h1><p class="sm muted 
   <div class="stack mt6">${DELTA_STATIC.mailbox().map(m => `<article class="card p4"><b>${esc(m.subject)}</b><div class="xs muted">${fmtDT(m.at)} · ${esc(m.channel)} · to ${esc(m.to_email || m.to_name)}</div>
   <pre class="mono mt2" style="white-space:pre-wrap">${esc(m.body).replace(/\/auth\/verify\?token=([\w-]+)/g, '<a href="#/auth/verify?token=$1">Open sign-in link</a>')}</pre></article>`).join('') || '<p class="muted">No messages yet.</p>'}</div>`, 'mid') : notFound();
 R['/auth/verify'] = (q = {}) => { if (STATIC) setTimeout(async () => { const to = DELTA_STATIC.verify(q.token); await load(); go(to); }); return page('<div class="card center"><p class="muted">Signing you in…</p></div>', 'narrow'); };
+const PAY_ICONS = {
+  applepay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1-2.8-4.1zM14 5.3c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>',
+  googlepay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.4c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.2z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6C4.7 19.8 8.1 22 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1C2.4 8.8 2 10.4 2 12s.4 3.2 1.1 4.6L6.4 14z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8.1 2 4.7 4.2 3.1 7.4L6.4 10C7.2 7.7 9.4 5.9 12 5.9z"/></svg>',
+  card: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 10h20" stroke="currentColor" stroke-width="2.4"/><path d="M6 15h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  paypal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#003087" d="M8.3 21.5H4.7c-.3 0-.5-.3-.4-.6L7.1 3c0-.3.3-.5.6-.5h6.6c2.9 0 4.9 1.5 4.4 4.6-.6 3.8-3.1 5.4-6.4 5.4H10c-.3 0-.6.2-.6.5l-1.1 8.5z"/><path fill="#009CDE" d="M19.6 7.7c-.6 3.6-3 5.6-6.6 5.6h-1.6c-.3 0-.5.2-.6.5l-1 6.9c0 .2.1.4.4.4h3c.3 0 .5-.2.5-.4l.5-3.3c0-.3.3-.5.6-.5h.9c3 0 5.2-1.3 5.8-4.7.3-1.6.1-3-.9-3.9z"/></svg>',
+};
+const PAY_METHODS = [['applepay', 'Apple Pay'], ['googlepay', 'Google Pay'], ['card', 'Credit or debit card'], ['paypal', 'PayPal']];
+const payBadges = () => `<div class="pay-badges" aria-label="Accepted payment methods">${PAY_METHODS.map(([k, l]) => `<span class="pb pb-${k}" title="${l}">${PAY_ICONS[k]}<span>${k === 'card' ? 'Card' : l}</span></span>`).join('')}</div>`;
+let payMethod = 'applepay';
 function payPage(orderId) {
   const u = me(); if (!u) return needLogin();
-  return page(`<div class="card center" style="padding:2rem"><span class="badge b-warn">Test mode</span><h1 class="mt4">Test payment</h1>
-    <p class="muted mt4">Stripe isn't connected yet, so this page stands in for the secure checkout. No card is charged. When Stripe keys are added, buyers go to Stripe's own payment page instead.</p>
-    <button class="btn lg mt6" data-act="pay-test" data-id="${esc(orderId)}">Pay (test)</button><p class="mt4"><a href="#/join" class="sm muted">Cancel</a></p></div>`, 'narrow');
+  const order = (u.orders || []).find(o => o.id === orderId), amount = order ? money(order.amount) : money(S.settings.price);
+  const label = PAY_METHODS.find(([k]) => k === payMethod)[1];
+  return page(`<div class="card paycard" style="padding:2rem"><div class="flex between"><h1 style="font-size:1.6rem">Checkout</h1><span class="badge b-warn">Test mode</span></div>
+    <div class="flex between mt4 pay-total"><span>${esc(order?.desc || 'The DELTA Experience')}</span><b>${amount}</b></div>
+    <p class="kicker mt6">Choose how to pay</p>
+    <div class="pay-methods mt3" role="radiogroup" aria-label="Payment method">${PAY_METHODS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${payMethod === k}" class="pay-m pm-${k} ${payMethod === k ? 'on' : ''}" data-act="pay-method" data-m="${k}">${PAY_ICONS[k]}<span>${l}</span></button>`).join('')}</div>
+    ${payMethod === 'card' ? `<div class="pay-cardform mt4"><label class="f"><span>Card number</span><input value="4242 4242 4242 4242" readonly aria-readonly="true"></label><div class="grid md2"><label class="f"><span>Expiry</span><input value="12 / 30" readonly></label><label class="f"><span>CVC</span><input value="123" readonly></label></div><p class="xs muted">Test card shown — no real card details are entered or stored here.</p></div>` : ''}
+    <button class="btn block lg mt6 pay-go pg-${payMethod}" data-act="pay-test" data-id="${esc(orderId)}" data-m="${payMethod}">${payMethod === 'card' ? 'Pay ' + amount : PAY_ICONS[payMethod] + ' Pay with ' + label.replace('Credit or debit card', 'card')}</button>
+    <p class="xs muted mt4">Test mode: no money is taken. When Stripe is connected, this becomes Stripe's secure checkout with Apple Pay, Google Pay, cards and PayPal — payment details never touch DELTA.</p>
+    <p class="mt3 center"><a href="#/join" class="sm muted">Cancel</a></p></div>`, 'narrow');
 }
 R['/paid'] = () => page(`<div class="card center"><h1>Confirming your payment…</h1><p class="muted mt4">This takes a moment. You'll be taken to your portal automatically.</p></div>`, 'narrow');
 R['/intake'] = () => {
@@ -1049,7 +1066,8 @@ const A = {
       onOk: v => act('demo-social', { provider: key, ...v }) });
   },
   'resend-verification'() { act('resend-verification', {}, { refresh: false }); },
-  'pay-test'(el) { el.disabled = true; act('pay-test', { orderId: el.dataset.id }).finally(() => { el.disabled = false; }); },
+  'pay-test'(el) { el.disabled = true; act('pay-test', { orderId: el.dataset.id, method: el.dataset.m }).finally(() => { el.disabled = false; }); },
+  'pay-method'(el) { payMethod = el.dataset.m; render(); },
 };
 
 /* ───────────────────────── forms ───────────────────────── */
