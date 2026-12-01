@@ -857,7 +857,7 @@ function render() {
   const parts = path.split('/').filter(Boolean);
   /* The platform has no homepage of its own: signed-in people open their portal (the feed); visitors go to the public website (or sign in on the server). */
   if (path === '/') {
-    if (me()) { location.replace('#/centre/feed'); return; }
+    const u = me(); if (u) { location.replace(u.role === 'member' && !u.intake?.complete ? '#/welcome' : '#/centre/feed'); return; }
     if (STATIC) { location.replace('../'); return; }
     location.replace('#/login'); return;
   }
@@ -874,7 +874,7 @@ function render() {
   } catch (e) { console.error(e); html = page(`<div class="card hl"><h1>This page didn’t load</h1><p class="muted mt3">Something went wrong showing this page. The rest of DELTA still works.</p><div class="flex mt6"><a class="btn" href="#/">Go to the homepage</a>${STATIC ? '<button class="btn ghost" data-act="start-fresh">Start the demo fresh</button>' : ''}</div><p class="xs muted mt4">Details: ${esc(e.message)}</p></div>`, 'narrow'); }
   document.body.dataset.route = parts[0] || 'home';
   document.body.classList.toggle('signed-in', !!me());
-  document.getElementById('app').innerHTML = responsiveImages(`<a class="skip" href="#main" data-act="skip">Skip to content</a>${demobar()}${header()}${path.startsWith('/admin') ? '' : journeyBar(path)}${html}${path.startsWith('/admin') || path === '/' ? '' : nextSteps(path)}${footer()}${aiWidget(path)}`);
+  document.getElementById('app').innerHTML = responsiveImages(`<a class="skip" href="#main" data-act="skip">Skip to content</a>${demobar()}${header()}${path.startsWith('/admin') || path === '/welcome' ? '' : journeyBar(path)}${html}${path.startsWith('/admin') || path === '/' || path === '/welcome' ? '' : nextSteps(path)}${footer()}${aiWidget(path)}`);
   document.title = 'DELTA — Awakening Human Potential';
   for (const id of ['chatlog', 'ailog']) { const log = document.getElementById(id); if (log) log.scrollTop = log.scrollHeight; }
   enhance(path);
