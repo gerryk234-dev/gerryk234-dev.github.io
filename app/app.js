@@ -855,6 +855,12 @@ function render() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?');
   const q = Object.fromEntries(new URLSearchParams(qs || ''));
   const parts = path.split('/').filter(Boolean);
+  /* The platform has no homepage of its own: signed-in people open their portal (the feed); visitors go to the public website (or sign in on the server). */
+  if (path === '/') {
+    if (me()) { location.replace('#/centre/feed'); return; }
+    if (STATIC) { location.replace('../'); return; }
+    location.replace('#/login'); return;
+  }
   let html;
   try {
   if (path.startsWith('/admin')) html = adminGuard(path) ?? (R[path] ? R[path](q) : notFound());
