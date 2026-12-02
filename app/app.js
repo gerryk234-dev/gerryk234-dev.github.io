@@ -130,29 +130,61 @@ function rangeChart(ms, title) {
     <p class="xs muted mt2">Read the shaded band first. A bar inside it is within the laboratory range for that mineral. A bar under the band is lower than the range; a bar over it is higher. Minerals use different units, so the axis compares position in range, not raw milligrams. Hover or tap a bar for the actual number.</p>
   </figure>`;
 }
-function progressChart(snaps) {
-  if (snaps.length < 2) return '';
-  const names = snaps[0].minerals.map(m => m.name);
-  const rows = snaps.map(s => Object.fromEntries(s.minerals.map(m => [m.name, positionOf(m)])));
-  const all = rows.flatMap(r => Object.values(r));
-  const lo = Math.min(0, Math.floor(Math.min(...all) / 10) * 10 - 10), hi = Math.max(140, Math.ceil(Math.max(...all) / 10) * 10 + 10);
-  const W = innerWidth < 600 ? 380 : 640, H = innerWidth < 600 ? 240 : 270, L = 40, B = 26, T = 8, R = 16, ih = H - B - T, iw = W - L - R;
-  const x = i => L + (snaps.length === 1 ? iw / 2 : iw * i / (snaps.length - 1));
+/* Progress over time: every published test placed on a real timeline (by day, month or year), all minerals as
+   position-in-range, or one mineral in its own units with its laboratory band. With one test it shows the start
+   point and when the retest is due. */
+let progView = { unit: 'month', min: 'all' };
+const RETEST_DAYS = 120; // the Mineral Method suggests a retest every 4–5 months
+function progressChart(snaps, opts = {}) {
+  snaps = snaps.filter(s => s.minerals && s.minerals.length).map((s, i) => ({ ...s, date: s.date || (Date.now() - (snaps.length - 1 - i) * 90 * 864e5) }));
+  if (!snaps.length) return '';
+  const names = snaps[snaps.length - 1].minerals.map(m => m.name), info = Object.fromEntries(snaps.flatMap(s => s.minerals).map(m => [m.name, m]));
+  const one = progView.min !== 'all' && names.includes(progView.min) ? progView.min : null;
+  const val = (s, n) => { const m = s.minerals.find(x => x.name === n); return m && m.value != null ? (one ? m.value : positionOf(m)) : null; };
+  const last = snaps[snaps.length - 1].date, due = last + RETEST_DAYS * 864e5;
+  const t0 = snaps[0].date, t1 = Math.max(last, opts.showDue === false ? last : due);
+  const span = Math.max(t1 - t0, 30 * 864e5), pad = span * .06, a = t0 - pad, b = t1 + pad;
+  const W = innerWidth < 600 ? 380 : 680, H = innerWidth < 600 ? 250 : 290, L = 44, B = 34, T = 12, R = 18, ih = H - B - T, iw = W - L - R;
+  const x = t => L + (t - a) / (b - a) * iw;
+  let vals = snaps.flatMap(s => (one ? [one] : names).map(n => val(s, n))).filter(v => v != null);
+  let lo, hi; if (one) { const m = info[one]; lo = Math.min(m.low, ...vals); hi = Math.max(m.high, ...vals); const pd = (hi - lo) * .2 || 1; lo = Math.max(0, lo - pd); hi += pd; } else { lo = Math.min(0, Math.floor(Math.min(...vals) / 10) * 10 - 10); hi = Math.max(120, Math.ceil(Math.max(...vals) / 10) * 10 + 10); }
   const y = v => T + ih - (v - lo) / (hi - lo) * ih;
-  const cols = ['var(--gold)', 'var(--gold-soft)', 'var(--fg)', 'var(--muted)', 'var(--gold)', 'var(--fg)'];
-  const ticks = []; for (let v = Math.ceil(lo / 20) * 20; v <= hi; v += 20) ticks.push(v);
-  const lines = names.map((n, k) => `<g><title>${esc(snaps[0].minerals[k].label)}</title><polyline fill="none" stroke="${cols[k % 6]}" stroke-width="2" ${k >= 4 ? 'stroke-dasharray="5 4"' : `class="draw" pathLength="1" style="--i:${k}"`} points="${rows.map((r, i) => `${x(i)},${y(r[n])}`).join(' ')}"/>${rows.map((r, i) => `<circle cx="${x(i)}" cy="${y(r[n])}" r="3" fill="${cols[k % 6]}"><title>${esc(`${snaps[i].label} — ${snaps[0].minerals[k].label}: ${r[n]}`)}</title></circle>`).join('')}</g>`).join('');
-  return `<figure class="card p4 chart"><figcaption><h3 class="gold">Progress across tests</h3><p class="sm muted mt1">Each line is one mineral. The line rises when that mineral moves up through its laboratory range, and falls when it moves down. 0 is the low end of the range and 100 is the high end. This chart is for one client only.</p></figcaption>
-    <svg viewBox="0 0 ${W} ${H}" class="mt4" role="img" aria-label="Line chart of mineral positions across tests">
-      ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`).join('')}
-      <rect x="${L}" y="${y(100)}" width="${iw}" height="${y(0) - y(100)}" fill="var(--gold)" fill-opacity=".1"/>
-      ${snaps.map((s, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(s.label)}</text>`).join('')}
-      ${lines}
+  const yt = []; { const st = one ? (hi - lo) / 4 : 20; for (let v = one ? lo : Math.ceil(lo / 20) * 20; v <= hi + 1e-9; v += st) yt.push(v); }
+  const fmtY = v => one ? (Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v)) : Math.round(v);
+  /* time ticks for the chosen scale */
+  const ticks = []; const d0 = new Date(a), unit = progView.unit;
+  if (unit === 'day') snaps.forEach(s => ticks.push([s.date, new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })]));
+  else if (unit === 'year') { for (let yv = d0.getFullYear(); yv <= new Date(b).getFullYear() + 1; yv++) { const t = Date.UTC(yv, 0, 1); if (t >= a && t <= b) ticks.push([t, String(yv)]); } if (!ticks.length) ticks.push([snaps[0].date, String(new Date(snaps[0].date).getFullYear())]); }
+  else { const months = Math.ceil((b - a) / (30.4 * 864e5)), step = Math.max(1, Math.ceil(months / (innerWidth < 600 ? 5 : 8))); const d = new Date(Date.UTC(d0.getFullYear(), d0.getMonth() + 1, 1)); for (; d.getTime() <= b; d.setUTCMonth(d.getUTCMonth() + step)) ticks.push([d.getTime(), d.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })]); }
+  const cols = ['#e6bc6c', '#8fb3ff', '#f5f2ed', '#7fd1a8', '#e8846f', '#c9a2ff', '#ffd98a', '#9be3e0'];
+  const series = (one ? [one] : names).map((n, k) => { const pts = snaps.map(s => [s.date, val(s, n), s]).filter(p => p[1] != null); const c = one ? '#e6bc6c' : cols[k % cols.length];
+    return `<g class="pg-line"><title>${esc(info[n].label || n)}</title>${pts.length > 1 ? `<polyline fill="none" stroke="${c}" stroke-width="${one ? 3 : 2}" class="draw" pathLength="1" style="--i:${k}" points="${pts.map(p => `${x(p[0])},${y(p[1])}`).join(' ')}"/>` : ''}
+      ${pts.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${one ? 5 : 3.5}" fill="${c}"><title>${esc(`${p[2].label} · ${fmtDate(p[0])} — ${info[n].label || n}: ${one ? p[1] + ' ' + (info[n].unit || '') : 'position ' + p[1]}`)}</title></circle>${one ? `<text x="${x(p[0])}" y="${y(p[1]) - 10}" text-anchor="middle" font-size="12" fill="var(--fg)">${p[1]}</text>` : ''}`).join('')}</g>`; }).join('');
+  const band = one ? [info[one].low, info[one].high] : [0, 100];
+  const dueX = x(due), showDue = opts.showDue !== false;
+  /* change summary: first test → latest test, per mineral */
+  const first = snaps[0], latest = snaps[snaps.length - 1];
+  const change = snaps.length > 1 ? names.map(n => { const m0 = first.minerals.find(m => m.name === n), m1 = latest.minerals.find(m => m.name === n); if (!m0 || !m1 || m0.value == null || m1.value == null) return '';
+      const s0 = statusOf(m0), s1 = statusOf(m1), into = s1 === 'Inside range' && s0 !== 'Inside range', out = s0 === 'Inside range' && s1 !== 'Inside range', d = Math.round((m1.value - m0.value) * 100) / 100;
+      return `<li><b>${esc(m1.label || n)}</b><span>${m0.value} → ${m1.value} ${esc(m1.unit || '')}</span><span class="pg-ch ${into ? 'good' : out ? 'warn' : ''}">${d === 0 ? '= no change' : (d > 0 ? '▲ +' : '▼ ') + d}${into ? ' · now in range ✓' : out ? ' · now out of range' : ''}</span></li>`; }).join('') : '';
+  const months = Math.round((last - t0) / (30.4 * 864e5));
+  return `<figure class="card p4 chart pg" id="progress"><figcaption><h3 class="gold">${esc(opts.title || 'My progress')}</h3>
+      <p class="sm muted mt1">${snaps.length > 1 ? `${snaps.length} tests over ${months < 1 ? 'less than a month' : months === 1 ? '1 month' : months + ' months'} — from ${fmtDate(t0)} to ${fmtDate(last)}.` : `Your first test, ${fmtDate(t0)}. Your retest is due around ${fmtDate(due)} — it adds the next point to this graph.`}</p></figcaption>
+    <div class="pg-controls mt3"><div class="seg-mini" role="group" aria-label="Time scale">${[['day', 'Days'], ['month', 'Months'], ['year', 'Years']].map(([k, l]) => `<button class="${progView.unit === k ? 'on' : ''}" data-act="prog-unit" data-v="${k}" aria-pressed="${progView.unit === k}">${l}</button>`).join('')}</div>
+      <select class="mini" data-act="prog-min" aria-label="Mineral"><option value="all">All minerals (position in range)</option>${names.map(n => `<option value="${n}" ${one === n ? 'selected' : ''}>${esc(info[n].label || n)} (${esc(info[n].unit || '')})</option>`).join('')}</select></div>
+    <svg viewBox="0 0 ${W} ${H}" class="mt3" role="img" aria-label="Line chart of mineral results over time">
+      ${yt.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmtY(v)}</text>`).join('')}
+      <rect x="${L}" y="${y(band[1])}" width="${iw}" height="${y(band[0]) - y(band[1])}" fill="var(--gold)" fill-opacity=".12"/>
+      ${ticks.map(([t, l]) => `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T + ih}" stroke="var(--border)" stroke-dasharray="2 4"/><text x="${x(t)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(l)}</text>`).join('')}
+      ${showDue ? `<line x1="${dueX}" x2="${dueX}" y1="${T}" y2="${T + ih}" stroke="var(--gold)" stroke-dasharray="5 4"/><text x="${dueX - 4}" y="${T + 12}" text-anchor="end" font-size="11" fill="var(--gold)">Next test due</text>` : ''}
+      ${series}
     </svg>
-    <div class="legend">${names.map((n, k) => `<span><i class="sw" style="background:${cols[k % 6]}"></i>${esc(snaps[0].minerals[k].label)}</span>`).join('')}</div>
-    <p class="xs muted mt2">Left to right is time. A line that climbs toward the shaded band is moving into range from below. A line that drops into the band is coming down from above.</p></figure>`;
+    ${one ? '' : `<div class="legend">${names.map((n, k) => `<span><i class="sw" style="background:${cols[k % cols.length]}"></i>${esc(info[n].label || n)}</span>`).join('')}</div>`}
+    <p class="xs muted mt2">${one ? `The shaded band is the laboratory range for ${esc(info[one].label || one)} (${band[0]}–${band[1]} ${esc(info[one].unit || '')}). Each dot is one test, placed on the date of that test.` : 'Each line is one mineral and each dot is one test, placed on its date. The shaded band is the laboratory range (0 = low end, 100 = high end). Choose one mineral to see its real numbers.'} Switch between days, months and years to change the time scale.</p>
+    ${change ? `<h4 class="sm gold mt4">Since your first test</h4><ul class="pg-change mt2">${change}</ul>` : ''}</figure>`;
 }
-const snapsOf = u => publishedTests(u).map((t, i) => ({ label: `Test ${i + 1}`, minerals: t.minerals }));
+const testDate = t => t.receivedAt || t.publishedAt || t.at;
+const snapsOf = u => publishedTests(u).map((t, i) => ({ label: `Test ${i + 1}`, date: testDate(t), minerals: t.minerals }));
 
 /* ───────────────────────── layout ───────────────────────── */
 const logo = (cls = '') => `<img src="brand/logo-delta.svg" alt="DELTA logo" width="100" height="86" class="logo ${cls}">`;
@@ -540,7 +572,7 @@ R['/portal'] = () => {
       <div class="flex mt3"><button class="btn xs">Upload and read my report</button>${S.demo ? `<a class="xs" href="samples/lab-report-grace-kim.pdf" target="_blank" rel="noopener">Demo: sample report for Grace Kim</a>` : ''}</div></form>` : ''}
     ${!u.intake?.complete || stage === 'sample_pending' ? '' : ['lab_processing', 'validation_needed', 'ready_to_publish'].includes(stage) ? `<div class="card"><h2>Your sample is with the laboratory</h2><p class="sm muted mt2">${stage === 'validation_needed' ? 'Our team is double-checking your laboratory data before your report is prepared.' : stage === 'ready_to_publish' ? 'Your report is prepared and will be released shortly.' : "We'll notify you as soon as your results are processed."}</p></div>`
       : stage === 'safety_review' ? `<div class="card hl"><h2>A guide is reviewing your file</h2><p class="sm muted mt2">Your results are in. Because of something in your intake or results, a guide reviews your file before your report and any personal programme are released. General lessons stay available.</p></div>` : ''}
-    ${rep ? `${rangeChart(rep.minerals)}${pub.length > 1 ? progressChart(snapsOf(u)) : '<p class="sm muted">A second test will add a progress chart showing how each mineral moved.</p>'}
+    ${rep ? `${rangeChart(rep.minerals)}${progressChart(snapsOf(u))}
       <div class="card"><h2 class="gold">Mineral Intelligence</h2><p class="sm mt2">${esc(rep.sections.notes)}</p>
       <div class="grid md2 mt4">${sect('Patterns', rep.sections.patterns)}${sect('Ratios', rep.sections.ratios)}${sect('Guide note', rep.sections.guide)}${sect('Next step', rep.sections.nextStep)}</div>
       ${held ? '<p class="sm gold mt4">A guide is reviewing your intake. The personal programme stays hidden until that review is cleared. Charts and general lessons stay available.</p>' : `<h3 class="mt4">Proposed programme</h3><ul class="sm muted mt1">${rep.programme.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}
@@ -570,7 +602,7 @@ R['/report'] = (q = {}) => {
   return portalNav() + page(`<div class="flex between"><h1>Mineral Intelligence report</h1><div class="chips">${pub.map((x, i) => `<button class="chip ${x === t ? 'on' : ''}" data-act="nav" data-to="/report?t=${i}">Test ${i + 1} · ${fmtDate(x.publishedAt)}</button>`).join('')}</div></div>
   <p class="xs muted mt2">Prepared ${fmtDate(t.generatedAt)} · rule set <span class="mono">${esc(t.ruleset)}</span> · published ${fmtDate(t.publishedAt)}</p>
   <div class="mt6">${rangeChart(t.minerals)}</div>
-  ${pub.length > 1 ? `<div class="mt6">${progressChart(snapsOf(u))}</div>` : ''}
+  <div class="mt6">${progressChart(snapsOf(u))}</div>
   <div class="card mt6"><h2 class="gold">Your values</h2><div class="tablewrap mt4"><table><thead><tr><th>Mineral</th><th>Result</th><th>Laboratory band</th><th>Reading</th></tr></thead><tbody>
     ${t.minerals.map(m => `<tr><td>${esc(m.label)} (${m.name})</td><td>${m.value} ${m.unit}</td><td>${m.low}–${m.high} ${m.unit}</td><td><span class="badge ${statusOf(m) === 'Inside range' ? 'b-ok' : 'b-warn'}">${statusOf(m)}</span></td></tr>`).join('')}
     ${RATIOS.map(x => `<tr><td>Ratio ${x.id}</td><td>${e.r[x.id] ?? '—'}</td><td>${x.low}–${x.high}</td><td>${e.r[x.id] == null ? '' : `<span class="badge ${e.r[x.id] < x.low || e.r[x.id] > x.high ? 'b-warn' : 'b-ok'}">${e.r[x.id] < x.low ? 'Below' : e.r[x.id] > x.high ? 'Above' : 'Inside'}</span>`}</td></tr>`).join('')}
@@ -788,7 +820,7 @@ R['/admin/analyses'] = (q = {}) => {
   return adminNav() + page(`<h1>Client charts</h1><p class="muted mt2">One client at a time. The charts explain the range and the change between tests. Each section below is what the guide edits.</p>
   <label class="f mt6" style="max-width:28rem"><span class="xs">Client</span><select data-act="pick-client">${clients.map(u => `<option value="${u.id}" ${u === cu ? 'selected' : ''}>${esc(u.name)} (${u.id})</option>`).join('')}</select></label>
   <div class="stack6 mt6"><div id="live-chart">${rangeChart(draft, `Latest reading for ${cu.name}`)}</div>
-  ${tests.length > 1 ? progressChart(tests.map((x, i) => ({ label: `Test ${i + 1}`, minerals: x.minerals }))) : '<p class="sm muted">This client has one test. Save as next test after you change the numbers, and the progress chart will appear for them only.</p>'}
+  ${progressChart(tests.map((x, i) => ({ label: `Test ${i + 1}`, date: testDate(x), minerals: x.minerals })), { title: 'Progress across tests' })}
   <form data-form="chart" data-u="${cu.id}" data-t="${t.id}" class="stack6">
   <section class="card p4"><h2 class="sm gold">Mineral values</h2><p class="xs muted mt1">The chart above follows these numbers immediately. Low and high are the laboratory band for that mineral.</p>
     <div class="grid mt3 muted" style="grid-template-columns:repeat(4,1fr);gap:.5rem;font-size:11px"><span>Mineral</span><span>Result</span><span>Range low</span><span>Range high</span></div>
@@ -1031,6 +1063,8 @@ function download(name, text, type = 'application/json') {
 /* ───────────────────────── actions (buttons) ───────────────────────── */
 const ds = el => el.dataset;
 const A = {
+  'prog-unit'(el) { progView.unit = el.dataset.v; const y = scrollY; render(); scrollTo(0, y); },
+  'prog-min'(el) { progView.min = el.value; const y = scrollY; render(); scrollTo(0, y); },
   'start-fresh'() { try { Object.keys(localStorage).filter(k => k.startsWith('delta_')).forEach(k => localStorage.removeItem(k)); } catch { /* storage unavailable */ } location.hash = '#/'; location.reload(); },
   motion() { try { localStorage.setItem('delta_motion', motionMoving() ? 'off' : 'on'); } catch { /* storage unavailable */ } applyMotion(); render(); },
   menu(el) { const n = document.getElementById('mainnav'), open = n.classList.toggle('open'); el.setAttribute('aria-expanded', open); el.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); },
