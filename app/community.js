@@ -57,7 +57,9 @@ R['/centre/today'] = () => {
   const u = me(), vid = pickDay(DAILY.videos), mm = mineralManToday(), meals = DAILY.meals;
   const music = [0, 1, 2].map(k => pickDay(DAILY.music, k * 5)), film = pickDay(DAILY.films, 3), book = (S.centre.books || []).length ? pickDay(S.centre.books, 7) : null;
   return `${centreTabs()}<main id="main" tabindex="-1" class="centre">
-  <section class="container centre-sec today-hero"><div class="kicker">${greeting()}</div><h1 class="mt2">Your <span class="metal">today</span></h1>${messageHTML(true)}</section>
+  <section class="container centre-sec today-hero"><div class="kicker">${greeting()}</div><h1 class="mt2">Your <span class="metal">today</span></h1></section>
+  ${suppCard(u)}
+  <section class="container centre-sec">${messageHTML(true)}</section>
   <section class="container centre-sec"><div class="grid md2" style="align-items:start">
     <div class="card"><h2 class="lined" style="font-size:1.25rem">☀ Today’s plan</h2><p class="xs muted mt2">A gentle rhythm for the day. Tap ▶ to start a practice, tick what you’ve done.</p>${planHTML(false)}</div>
     <div class="stack">

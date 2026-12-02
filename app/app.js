@@ -165,14 +165,13 @@ function header() {
     <a class="brand" href="#/"><span class="logo-live">${logo()}</span><div><div class="t1">DELTA</div><div class="t2">Analysis · Intelligence · Method</div></div></a>
     <button class="menu-btn" data-act="menu" aria-expanded="false" aria-controls="mainnav" aria-label="Open menu"><span></span></button>
     <nav class="main" id="mainnav" aria-label="Main"><div>
-      ${chapterNav(path.split('?')[0])}<span class="nav-sp"></span>
-      ${u ? (isStaff(u) ? a('/admin', 'Admin', 'strong') : '') + a('/centre/feed', 'My DELTA', 'strong') : a('/login', 'Sign in') + a('/register', 'Sign up', 'strong')}
+      ${u ? memberMenu(u, path.split('?')[0]) + '<span class="nav-sp"></span>' + (isStaff(u) ? a('/admin', 'Admin', 'strong') : '') : chapterNav(path.split('?')[0]) + '<span class="nav-sp"></span>' + a('/login', 'Sign in') + a('/register', 'Sign up', 'strong')}
     </div></nav></div></header>`;
 }
 function footer() {
   return `<footer class="site"><div class="cols">
     <div><a class="brand" href="#/"><span class="logo-live">${logo()}</span><div><div class="t1">DELTA</div><div class="t2">Awakening Human Potential</div></div></a><div class="foot-tree" aria-hidden="true">${LIFE.tree()}</div></div>
-    ${footerMap()}
+    ${me() ? '' : footerMap()}
   </div><div class="base">${socialButtons_()}<div class="mb2">${motionButton('xs')}</div>DELTA · Analysis · Intelligence · Method · Awakening Human Potential${window.DELTA_BUILD ? `<br><span class="xs muted build-stamp">Version ${esc(window.DELTA_BUILD.v)} · ${esc(window.DELTA_BUILD.at)}</span>` : ''}<br><a href="#/legal">Privacy, terms & disclaimers</a> · <a href="#/legal">Cookie choices</a> · <a href="#/about">Contact</a><br>DELTA is an educational wellbeing service. Hair Tissue Mineral Analysis is not a standalone diagnostic tool, and nothing here is medical advice, diagnosis or treatment.</div></footer>`;
 }
 function demobar() {
@@ -193,7 +192,23 @@ function subnav(items, counts = {}) {
   return `<nav class="subnav" aria-label="Section"><div class="container">${items.map(([to, l]) => `<a href="#${to}" class="${path === to ? 'active' : ''}">${l}${counts[to] ? `<span class="count">${counts[to]}</span>` : ''}</a>`).join('')}</div></nav>`;
 }
 /* Member menu: the same row of page options at the top of every member page, starting with the Feed. */
-const MEMBER_PAGES = [['/centre/feed', '♥', 'Feed'], ['/centre/today', '☀', 'Today'], ['/portal', '◉', 'My DELTA'], ['/report', '◎', 'My report'], ['/learn', '△', 'Learn'], ['/centre/methods', '✦', 'Methods'], ['/centre', '◇', 'Community'], ['/mineral-man', '▷', 'Mineral Man'], ['/podcast', '♪', 'Podcast'], ['/laughology', '☺', 'Laughology'], ['/account', '⚙', 'Account']];
+/* How to take the hair sample — one list used on every page that shows it. */
+const SAMPLE_STEPS = ['Wash your hair with a plain shampoo 24 hours before (no conditioner, oils or styling products).', 'Shave the hair right from the scalp — the back of the head is best. Use clean, dry hair.', 'You need <b>at least 1 gram</b> — about a heaped tablespoon of hair. If you are not sure, send a little more.', 'Place it in the envelope from your kit and post it to our laboratory.', 'We update your portal when the sample arrives and when your results are ready.'];
+/* Member menu: four tabs, each grouping its pages (shown as a second row under the tabs). Account lives in the ☰ menu. */
+const MEMBER_TABS = [
+  { id: 'my', ico: '◉', name: 'My DELTA', pages: [['/centre/today', 'Today'], ['/report', 'My report'], ['/portal', 'My progress']] },
+  { id: 'community', ico: '♥', name: 'Community', pages: [['/centre/feed', 'Feed'], ['/centre', 'Community Centre'], ['/community', 'Groups']] },
+  { id: 'methods', ico: '△', name: 'Methods', pages: [['/learn', 'Learn'], ['/centre/methods', 'Guided methods'], ['/pillars', 'Six pillars']] },
+  { id: 'media', ico: '▷', name: 'Our Media', pages: [['/mineral-man', 'Mineral Man'], ['/podcast', 'Podcast'], ['/laughology', 'Laughology']] },
+];
+const MEMBER_PAGES = MEMBER_TABS.flatMap(t => t.pages.map(([to]) => [to]));
+/* Which tab and page is this path in? Deepest match wins (/centre/today before /centre). */
+function memberWhere(path) {
+  if (path === '/welcome') return { tab: MEMBER_TABS[0], page: null };
+  let best = null;
+  for (const t of MEMBER_TABS) for (const [to] of t.pages) if ((path === to || path.startsWith(to + '/')) && (!best || to.length > best.page.length)) best = { tab: t, page: to };
+  return best;
+}
 function payGate(u) {
   return page(`<div class="card center paygate" style="padding:2.2rem 1.6rem"><div class="kicker">One last step</div><h1 class="mt3" style="font-size:clamp(2rem,6vw,3rem)">Welcome, ${esc(u.name.split(' ')[0])}</h1>
     <p class="muted mt3">Your account is ready. Complete your DELTA Experience payment to unlock the member portal — your test, your report, the six pillars, the Community and the DELTA Tribe.</p>
@@ -212,8 +227,18 @@ function intakeSheet(u) {
     ${row('Tobacco', i.tobacco)}${row('Alcohol', i.alcohol)}${row('Sleep & rest', i.sleep)}${row('Exercise', i.exercise)}${row('Relaxes by', i.relax)}${row('Biggest stress', i.stress)}${row('Occupation', i.occupation)}${row('Holds stress in', i.stressBody)}${row('Spiritual beliefs', i.spiritual)}
     ${row('★ Most important symptoms', star.join(', '))}${row('Other symptoms', other.join(', '))}${row('Other comments', i.otherSymptoms)}</div></details>`;
 }
-const portalNav = () => { const path = location.hash.slice(1).split('?')[0], unread = me()?.inbox.filter(n => !n.read).length;
-  return `<nav class="member-bar" aria-label="My DELTA"><div class="container">${MEMBER_PAGES.map(([to, ic, l]) => `<a href="#${to}" class="${path === to ? 'active' : ''}"${path === to ? ' aria-current="page"' : ''}><span class="mb-ico" aria-hidden="true">${ic}</span>${l}${to === '/account' && unread ? `<span class="count">${unread}</span>` : ''}</a>`).join('')}</div></nav>`; };
+const portalNav = () => { const path = location.hash.slice(1).split('?')[0], w = memberWhere(path);
+  return `<nav class="member-bar" aria-label="My DELTA"><div class="container mb-tabs">${MEMBER_TABS.map(t => { const on = w && w.tab.id === t.id; return `<a href="#${t.pages[0][0]}" class="${on ? 'active' : ''}"${on ? ' aria-current="true"' : ''}><span class="mb-ico" aria-hidden="true">${t.ico}</span>${t.name}</a>`; }).join('')}</div>
+    ${w ? `<div class="container mb-sub">${w.tab.pages.map(([to, l]) => `<a href="#${to}" class="${w.page === to ? 'active' : ''}"${w.page === to ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>` : ''}</nav>`; };
+/* The ☰ menu for signed-in people: the member tabs and their pages, Account, the website and Sign out — not the public website chapters. */
+function memberMenu(u, path) {
+  const w = memberWhere(path), unread = u.inbox.filter(n => !n.read).length;
+  return MEMBER_TABS.map((t, i) => `<div class="nav-item ${w && w.tab.id === t.id ? 'on' : ''}" style="--i:${i}"><a href="#${t.pages[0][0]}" class="nav-top ${w && w.tab.id === t.id ? 'active' : ''}" aria-haspopup="true">${t.ico} ${t.name}<span class="caret" aria-hidden="true">▾</span></a>
+    <div class="drop" role="group" aria-label="${esc(t.name)}">${t.pages.map(([to, l]) => `<a href="#${to}" class="${w && w.page === to ? 'active' : ''}">${esc(l)}</a>`).join('')}</div></div>`).join('')
+    + `<a href="#/account" style="--i:4" class="${path === '/account' ? 'active' : ''}">⚙ Account${unread ? ` <span class="count">${unread}</span>` : ''}</a>`
+    + (STATIC ? `<a href="../" style="--i:5">◁ DELTA website</a>` : '')
+    + `<button class="linkbtn nav-out" style="--i:6" data-act="logout">Sign out</button>`;
+}
 function adminNav() {
   const tests = members().flatMap(u => u.tests.map(t => ({ u, t })));
   const c = {
@@ -246,7 +271,7 @@ R['/analysis'] = () => page(`${back('/', 'Home')}<h1 class="mt4">Analysis</h1>
   <div class="grid md2 mt8"><div class="card"><h2 class="gold">What it measures</h2><p class="sm muted mt2">Nutrient minerals such as calcium, magnesium, sodium, potassium, zinc and copper, some key ratios between them, and selected toxic elements.</p></div>
   <div class="card"><h2 class="gold">Its limits</h2><p class="sm muted mt2">HTMA is not a standalone diagnostic tool. Results can be affected by hair treatments and sampling. We use it for education and as a starting point — not to diagnose or treat any condition.</p></div></div>
   <h2 class="mt8">Taking your sample</h2>
-  <ol class="steps">${['Wash hair with a plain shampoo 24 hours before sampling (no conditioner).', 'Cut a small sample from the nape of the neck, close to the scalp.', 'Place it in the provided envelope and post it to our laboratory.', 'We update your portal once the sample is received and results are ready.'].map((s, i) => `<li><span class="n">${i + 1}</span><span class="t">${s}</span></li>`).join('')}</ol>
+  <ol class="steps">${SAMPLE_STEPS.map((s, i) => `<li><span class="n">${i + 1}</span><span class="t">${s}</span></li>`).join('')}</ol>
   <a href="#/intelligence" class="btn ghost mt4">See an example report</a>`, 'mid');
 
 R['/intelligence'] = () => {
@@ -507,7 +532,7 @@ R['/portal'] = () => {
     ${u.emailVerified === false ? `<div class="card hl flex between"><p class="sm"><b>Please confirm your email.</b> We sent a link to ${esc(u.email)}.</p><button class="btn ghost xs" data-act="resend-verification">Resend link</button></div>` : ''}
     <div class="card"><h2 class="gold">Membership</h2><p class="sm muted mt2">Status: ${STATUS_BADGE[st][0]}</p><p class="sm muted">Sample: ${stageLabel(stage)}</p><p class="sm muted">Access until: ${fmtDate(u.expiresAt)}</p><div class="mt4">${pipelineHTML(u, t)}</div></div>
     ${!u.intake?.complete ? `<div class="card hl"><h2>Complete your intake</h2><p class="sm muted mt2">Safety questions come before the hair-sample instructions. Personal programme notes stay held if a review is needed.</p><a href="#/intake" class="btn mt4">Start intake</a></div>`
-      : stage === 'sample_pending' ? `<div class="card hl"><h2>Send your hair sample</h2><ol class="sm muted mt3" style="padding-left:1.2rem"><li>Wash hair with a plain shampoo 24 hours before sampling (no conditioner).</li><li>Cut a small sample from the nape of the neck, close to the scalp.</li><li>Place it in the provided envelope and post it to our laboratory.</li><li>We will update your portal once the sample is received and results are ready.</li></ol><button class="btn ghost xs mt4" data-act="sample-sent">I've posted my sample</button></div>`
+      : stage === 'sample_pending' ? `<div class="card hl"><h2>Send your hair sample</h2><ol class="sm muted mt3" style="padding-left:1.2rem">${SAMPLE_STEPS.map(s => `<li>${s}</li>`).join('')}</ol><button class="btn ghost xs mt4" data-act="sample-sent">I've posted my sample</button></div>`
       : ''}
     ${u.intake?.complete && ['sample_pending', 'lab_processing'].includes(stage) ? `<form class="card dropzone" data-form="member-upload"><h2>Already have your lab report?</h2><p class="sm muted mt2">Upload the PDF or CSV from the laboratory and we'll fill your results in automatically. A guide checks every value against the original before your report is released.</p>
       <p class="form-error mt2" role="alert" tabindex="-1" hidden></p>
@@ -692,7 +717,7 @@ R['/admin/members'] = () => adminNav() + page(`<h1>Members</h1><p class="muted m
       <label class="f"><span>CSV file</span><input type="file" name="csv" accept=".csv,text/csv" required></label>
       <div class="flex"><button class="btn xs">Import clients</button><a class="xs" href="samples/clients-import-sample.csv" target="_blank" rel="noopener">Download a sample CSV</a></div></form></details>` : ''}
   <div class="tablewrap mt6"><table><thead><tr><th>Member</th><th>Details</th><th>Status</th><th>Sample / workflow</th><th>Role</th><th>Expires</th><th>Tests</th><th>Actions</th></tr></thead><tbody>
-  ${S.users.map(u => { const t = latestTest(u); return `<tr><td>${esc(u.name)}<div class="xs muted">${esc(u.email)}</div>${intakeSheet(u)}</td><td class="xs muted">${esc(u.phone || '—')}<br>${esc(u.nationality || '—')}${u.dob ? ` · age ${ageOf(u)}` : ''}<br>${(u.signIn || []).filter(m => m !== 'email').map(m => PROVIDER[m] || m).join(', ')}</td><td>${u.role === 'member' ? badge(memberStatus(u)) : '<span class="xs muted">staff</span>'}</td>
+  ${S.users.map(u => { const t = latestTest(u); return `<tr><td>${esc(u.name)}<div class="xs muted">${esc(u.email)}</div>${intakeSheet(u)}${suppAdmin(u)}</td><td class="xs muted">${esc(u.phone || '—')}<br>${esc(u.nationality || '—')}${u.dob ? ` · age ${ageOf(u)}` : ''}<br>${(u.signIn || []).filter(m => m !== 'email').map(m => PROVIDER[m] || m).join(', ')}</td><td>${u.role === 'member' ? badge(memberStatus(u)) : '<span class="xs muted">staff</span>'}</td>
     <td>${t ? `<select class="mini" data-act="set-stage" data-id="${u.id}">${STAGES.slice(2).map(([k, l]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>${!u.intake?.complete ? '<div class="xs gold">intake pending</div>' : ''}` : '—'}</td>
     <td><select class="mini" data-act="set-role" data-id="${u.id}" ${S.role === 'admin' ? '' : 'disabled'}>${['member', 'practitioner', 'admin'].map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
     <td>${u.role === 'member' ? `<input type="date" class="mini" data-act="set-expiry" data-id="${u.id}" value="${u.expiresAt ? new Date(u.expiresAt).toISOString().slice(0, 10) : ''}">` : '—'}</td>
@@ -869,12 +894,14 @@ function render() {
   else if (parts[0] === 'centre' && parts[1]) html = R['/centre/' + parts[1]] ? R['/centre/' + parts[1]](q, parts) : centreRoom(parts[1]);
   else if (parts[0] === 'pay') html = payPage(parts[1]);
   else html = R[path] ? R[path](q, parts) : notFound();
+  /* Signed-in people always see the member tabs on member pages (e.g. the six pillars, Mineral Man). */
+  if (me() && !path.startsWith('/admin') && !html.includes('class="member-bar"') && memberWhere(path)) html = portalNav() + html;
   /* The member portal opens once the DELTA Experience is paid for: a registered member who has never bought it sees the payment step instead. */
-  { const u = me(); if (u && u.role === 'member' && !u.purchases.some(p => p.type !== 'voice') && MEMBER_PAGES.some(([to]) => to === path && to !== '/account')) html = payGate(u); }
+  { const u = me(); if (u && u.role === 'member' && !u.purchases.some(p => p.type !== 'voice') && MEMBER_PAGES.some(([to]) => to === path)) html = payGate(u); }
   } catch (e) { console.error(e); html = page(`<div class="card hl"><h1>This page didn’t load</h1><p class="muted mt3">Something went wrong showing this page. The rest of DELTA still works.</p><div class="flex mt6"><a class="btn" href="#/">Go to the homepage</a>${STATIC ? '<button class="btn ghost" data-act="start-fresh">Start the demo fresh</button>' : ''}</div><p class="xs muted mt4">Details: ${esc(e.message)}</p></div>`, 'narrow'); }
   document.body.dataset.route = parts[0] || 'home';
   document.body.classList.toggle('signed-in', !!me());
-  document.getElementById('app').innerHTML = responsiveImages(`<a class="skip" href="#main" data-act="skip">Skip to content</a>${demobar()}${header()}${path.startsWith('/admin') || path === '/welcome' ? '' : journeyBar(path)}${html}${path.startsWith('/admin') || path === '/' || path === '/welcome' ? '' : nextSteps(path)}${footer()}${aiWidget(path)}`);
+  document.getElementById('app').innerHTML = responsiveImages(`<a class="skip" href="#main" data-act="skip">Skip to content</a>${demobar()}${header()}${path.startsWith('/admin') || path === '/welcome' || me() ? '' : journeyBar(path)}${html}${footer()}${aiWidget(path)}`);
   document.title = 'DELTA — Awakening Human Potential';
   for (const id of ['chatlog', 'ailog']) { const log = document.getElementById(id); if (log) log.scrollTop = log.scrollHeight; }
   enhance(path);

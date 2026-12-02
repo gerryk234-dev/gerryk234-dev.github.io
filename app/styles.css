@@ -1308,3 +1308,31 @@ main.welcome { padding-bottom: 4rem; }
 }
 @media (prefers-reduced-motion: reduce) { .wl-art img, .wl-glow, .wl-steps li, .wl-steps li.now .wl-dot { animation: none; } }
 html.motion-off .wl-art img, html.motion-off .wl-glow, html.motion-off .wl-steps li, html.motion-off .wl-dot { animation: none !important; }
+
+/* ── Member menu: four tabs + the pages of the open tab ── */
+.member-bar .mb-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; overflow: visible; padding-bottom: .55rem; }
+.member-bar .mb-tabs a { justify-content: center; padding: .55rem .4rem; font-size: .9rem; min-width: 0; }
+.member-bar .mb-sub { gap: 1.4rem; padding-top: .15rem; padding-bottom: .55rem; justify-content: center; }
+.member-bar .mb-sub a { border: 0; border-radius: 0; padding: .35rem .1rem; color: #c3cbda; font-size: .92rem; border-bottom: 2px solid transparent; }
+.member-bar .mb-sub a:hover { color: #fff; border-color: transparent; border-bottom-color: #c7a36a66; }
+.member-bar .mb-sub a.active { background: none; color: var(--gold); border-bottom-color: var(--gold); font-weight: 700; }
+nav.main .nav-out { color: var(--muted); font: inherit; padding: .5rem .6rem; }
+nav.main .count { background: #c0392b; color: #fff; border-radius: 999px; font-size: .65rem; padding: 0 .35rem; }
+@media (max-width: 520px) {
+  .member-bar .mb-tabs { gap: .3rem; }
+  .member-bar .mb-tabs a { flex-direction: column; gap: .1rem; padding: .45rem .2rem; font-size: .74rem; border-radius: 14px; }
+  .member-bar .mb-tabs .mb-ico { font-size: 1rem; }
+  .member-bar .mb-sub { gap: 1rem; justify-content: flex-start; }
+  .member-bar .mb-sub a { font-size: .86rem; }
+}
+
+/* ── Daily supplement plan ── */
+.supp-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.supp-slot { border: 1px solid var(--border); border-radius: 1rem; padding: 1rem 1.1rem; background: #0b1426; }
+.supp-slot h3 { font: 600 1rem var(--font); color: var(--gold); margin: 0 0 .6rem; }
+.supp-item { align-items: flex-start; margin: .45rem 0; }
+.supp-item input { margin-top: .3rem; }
+.supp-edit .se-row { border: 1px solid var(--border); border-radius: .9rem; padding: .8rem 1rem 1rem; margin: 0; }
+.supp-edit .se-grid { display: grid; grid-template-columns: 2fr 1fr; gap: .7rem; }
+.supp-edit .se-when { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .4rem 0 .2rem; }
+@media (max-width: 700px) { .supp-slots { grid-template-columns: 1fr; } .supp-edit .se-grid { grid-template-columns: 1fr; } }

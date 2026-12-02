@@ -11,7 +11,7 @@ R['/welcome'] = () => {
   const steps = [
     ['✦', 'You’re in', 'Welcome to the DELTA Tribe. Six months of full access start today.', true, ''],
     ['✎', 'Tell us about you', 'A short health and lifestyle form — about 10 minutes. It keeps your plan safe and personal.', formDone, '#/intake'],
-    ['✂', 'Send your hair sample', 'A small sample from the nape of the neck, posted in the envelope from your kit.', sampleOut, '#/portal'],
+    ['✂', 'Send your hair sample', 'At least 1 gram of hair, shaved from the scalp, posted in the envelope from your kit.', sampleOut, '#/portal'],
     ['◎', 'Your report & plan', 'Your mineral chart in plain English, with a plan built on the six pillars.', reportOut, '#/report'],
   ];
   const nowI = steps.findIndex(s => !s[3]);

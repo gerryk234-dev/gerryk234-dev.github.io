@@ -82,6 +82,18 @@
     return { v, r, tox, hits, rs, version };
   }
   /* Builds the report content for a validated result. */
+  /* Supplement plan: which supplement a result suggests (template only — no doses until a practitioner sets them). */
+  const SUPP_FROM_RULE = { 'MG-LOW': { name: 'Magnesium', template: 'MG-A', when: ['dinner'] }, 'ZN-LOW': { name: 'Zinc', template: 'ZN-A', when: ['lunch'] } };
+  const suppDraft = findings => findings.filter(f => f.supplement && SUPP_FROM_RULE[f.id]).map((f, i) => ({ id: 's' + (i + 1), name: SUPP_FROM_RULE[f.id].name, dose: '', when: SUPP_FROM_RULE[f.id].when, note: `From your results (${f.title.toLowerCase()}) · protocol ${SUPP_FROM_RULE[f.id].template} — your practitioner confirms the dose` }));
+  const SUPP_TIMES = ['morning', 'lunch', 'dinner'];
+  /* Read a plan from a form (name_0, dose_0, when_0_morning …) or from an items array. */
+  function parseSupps(body) {
+    const clean = (v, n) => String(v ?? '').replace(/[<>]/g, '').trim().slice(0, n);
+    let rows = Array.isArray(body.items) ? body.items : [];
+    if (!rows.length) for (let i = 0; i < 20; i++) if (body['name_' + i] != null) rows.push({ name: body['name_' + i], dose: body['dose_' + i], note: body['note_' + i], when: SUPP_TIMES.filter(k => body[`when_${i}_${k}`]) });
+    return rows.map((r, i) => ({ id: 's' + (i + 1), name: clean(r.name, 80), dose: clean(r.dose, 60), note: clean(r.note, 200), when: (Array.isArray(r.when) ? r.when : [r.when]).map(w => String(w || '').toLowerCase()).filter(w => SUPP_TIMES.includes(w)) }))
+      .filter(r => r.name).map(r => ({ ...r, when: r.when.length ? r.when : ['morning'] })).slice(0, 15);
+  }
   function buildReport(minerals, toxic, version) {
     const e = evaluate(minerals, toxic, version);
     const ratios = RATIOS.map(x => { const val = e.r[x.id]; const s = val == null ? 'n/a' : val < x.low ? 'below' : val > x.high ? 'above' : 'inside'; return `${x.id} ${val ?? '—'} (${s} the ${x.low}–${x.high} band)`; }).join('; ') + '.';
@@ -133,5 +145,5 @@
   }
   const profileComplete = u => !!(u && u.phone && u.nationality && u.dob);
 
-  return { ageOn, normalizePhone, profileComplete, DAY, addMonths, renewedExpiry, memberStatus, hasAccess, STAGES, TEST_STATUSES, stageOf, stageLabel, intakeNeedsReview, parseLab, positionOf, statusOf, rangeSummary, evaluate, buildReport, RULE_TESTS, runRuleTests, demoLab };
+  return { ageOn, normalizePhone, profileComplete, DAY, addMonths, renewedExpiry, memberStatus, hasAccess, STAGES, TEST_STATUSES, stageOf, stageLabel, intakeNeedsReview, parseLab, positionOf, statusOf, rangeSummary, evaluate, buildReport, suppDraft, parseSupps, SUPP_TIMES, RULE_TESTS, runRuleTests, demoLab };
 });
