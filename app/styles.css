@@ -1351,3 +1351,59 @@ html.motion-off .chart polyline.draw { stroke-dasharray: none; stroke-dashoffset
 .sample-steps li { margin: .5rem 0; line-height: 1.55; }
 .sample-steps b { color: var(--fg); }
 .sample-sheet { width: 100%; max-width: 30rem; border-radius: .8rem; border: 1px solid var(--border); display: block; }
+
+/* ── Printable order form ── */
+.order-page .of-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.5rem; }
+.order-sheet { --navy: #0c1733; --cream: #fbf7ec; --line: #c9a85a; background: var(--cream); color: #1b2440; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 60px -30px #000; font: 400 12.5px/1.42 Georgia, 'Times New Roman', serif; }
+.of-head { background: linear-gradient(180deg, #0c1733, #13214a); color: #f3dc9a; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 14px 22px; border-bottom: 3px solid var(--line); }
+.of-brand { display: flex; align-items: center; gap: 10px; } .of-logo svg, .of-logo img { width: 46px; height: 46px; }
+.of-brand b { display: block; font: 700 30px/1 Georgia, serif; letter-spacing: .04em; color: #f0cf7a; } .of-brand small { font: 600 10px var(--font); letter-spacing: .18em; color: #e9c46a; }
+.of-head h2 { font: 700 22px Georgia, serif; letter-spacing: .05em; color: #fff3d6; margin: 0; }
+.of-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
+.of-panel { border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fffdf6; }
+.of-instr h3, .of-form h4 { font: 700 15px Georgia, serif; color: #1b2440; background: linear-gradient(90deg, #e9cf8c, #f7e7b8 60%, #e9cf8c); border-radius: 6px; padding: 5px 10px; margin: 0 0 8px; letter-spacing: .02em; text-transform: uppercase; }
+.of-form h4 { font-size: 12.5px; margin-top: 10px; }
+.of-lead { margin: 6px 0; font-weight: 600; }
+.of-steps { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 14px; }
+.of-steps li { display: flex; gap: 7px; break-inside: avoid; margin: 0 0 7px; }
+.of-steps li b { color: #8a5a12; }
+.of-n { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #b98a2c; color: #fff; font: 700 11px/18px var(--font); text-align: center; }
+.of-pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.of-pics figure { margin: 0; } .of-pics img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+.of-pics figcaption { font: italic 10.5px Georgia, serif; margin-top: 3px; }
+.of-small { font-size: 11px; margin: 0 0 6px; }
+.of-grid { display: grid; grid-template-columns: 1fr; border: 1px solid #b8a06a; border-bottom: 0; }
+.of-grid + .of-grid { border-top: 0; } .of-grid:last-of-type, .of-grid.of-sign { border-bottom: 1px solid #b8a06a; }
+.of-grid.g2 { grid-template-columns: 1fr 1fr; } .of-grid.g2b { grid-template-columns: 3fr 1fr; } .of-grid.g2c { grid-template-columns: 2fr 1fr; }
+.of-grid.g3 { grid-template-columns: 1.3fr 1.3fr .6fr; } .of-grid.g3b { grid-template-columns: 1.4fr 1.4fr .5fr; } .of-grid.g4 { grid-template-columns: .6fr 1fr 1fr 1.4fr; }
+.of-f { padding: 3px 7px 5px; border-right: 1px solid #b8a06a; border-bottom: 1px solid #b8a06a; min-height: 36px; } .of-f:last-child { border-right: 0; }
+.of-f small { display: block; font: 600 9px var(--font); letter-spacing: .04em; text-transform: uppercase; color: #5a5f73; }
+.of-f b { display: block; font: 400 14px var(--font); color: #1d4ed8; text-align: center; min-height: 1.2em; }
+.of-opts { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; }
+.of-chk { display: inline-flex; align-items: center; gap: 4px; font: 600 10.5px var(--font); text-transform: uppercase; }
+.of-chk i { width: 13px; height: 13px; border: 1.3px solid #1b2440; display: inline-grid; place-items: center; font: 700 10px/1 var(--font); color: #1d4ed8; font-style: normal; }
+.of-line { margin: 4px 0 6px; } .of-line .of-chk { text-transform: none; font-size: 12px; }
+.of-note { border: 1.5px dashed #9aa3bd; border-radius: 6px; padding: 7px 10px; text-align: center; font-style: italic; }
+.of-note b { display: block; font: 700 13px Georgia, serif; color: #1e3a8a; font-style: normal; } .of-note span { display: block; font-size: 11.5px; }
+.of-sign { margin-top: 12px; } .of-sign .of-f { min-height: 42px; }
+@media (max-width: 860px) { .of-cols { grid-template-columns: 1fr; } .of-steps { columns: 1; } .of-head { flex-direction: column; text-align: center; } .order-sheet { font-size: 13.5px; } }
+@media print {
+  @page { size: A4 landscape; margin: 7mm; }
+  body[data-route="order-form"] { background: #fff !important; }
+  body[data-route="order-form"] #app > *:not(main), body[data-route="order-form"] .no-print, body[data-route="order-form"] .member-bar, body[data-route="order-form"] .demo-pill, body[data-route="order-form"] .life-bg, body[data-route="order-form"] .fab, body[data-route="order-form"] [class*="ai-"] { display: none !important; }
+  body[data-route="order-form"] main.order-page { padding: 0 !important; margin: 0 !important; }
+  body[data-route="order-form"] .order-page .wide { max-width: none; padding: 0; margin: 0; }
+  .order-sheet { box-shadow: none; border-radius: 0; font-size: 8.6px; line-height: 1.3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .of-head { padding: 6px 12px; } .of-brand b { font-size: 20px; } .of-logo svg, .of-logo img { width: 30px; height: 30px; } .of-head h2 { font-size: 16px; }
+  .of-cols { gap: 8px; padding: 8px; } .of-panel { padding: 7px 9px; }
+  .of-instr h3, .of-form h4 { font-size: 10px; padding: 3px 7px; margin-bottom: 5px; } .of-form h4 { margin-top: 6px; }
+  .of-steps li { margin-bottom: 4px; } .of-n { width: 13px; height: 13px; font-size: 8px; line-height: 13px; }
+  .of-f { min-height: 26px; padding: 2px 5px 3px; } .of-f small { font-size: 6.8px; } .of-f b { font-size: 10px; }
+  .of-chk { font-size: 7.6px; } .of-chk i { width: 9px; height: 9px; font-size: 7px; } .of-note b { font-size: 9.5px; } .of-note span, .of-small { font-size: 8px; }
+  .of-pics { gap: 6px; } .of-pics figcaption { font-size: 7.5px; } .of-sign .of-f { min-height: 30px; }
+}
+@media print {
+  html:has(body[data-route="order-form"]), body[data-route="order-form"], body[data-route="order-form"] #app, body[data-route="order-form"] main.order-page { background: #fff !important; background-image: none !important; }
+  body[data-route="order-form"]::before, body[data-route="order-form"]::after { display: none !important; }
+}
+@media print { html:has(body[data-route="order-form"]) { color-scheme: light !important; } }
