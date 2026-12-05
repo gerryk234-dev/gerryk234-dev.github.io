@@ -13,12 +13,12 @@ function orderPatient(u) {
   if (i.weight != null) out.lbs = String(Math.round(i.weightUnit === 'lb' ? i.weight : i.weightUnit === 'st' ? i.weight * 14 : i.weight * 2.20462));
   out.sex = i.sex === 'male' ? 'male' : i.sex === 'female' ? 'female' : '';
   out.preg = i.pregnant === 'yes' ? 'yes' : i.pregnant === 'no' ? 'no' : '';
-  out.occ = i.occupation || '';
+  out.occ = i.occupation || ''; out.hair = i.hairColour || ''; out.spec = i.specimen || '';
   return out;
 }
 
 R['/order-form'] = () => {
-  const u = me(), pt = orderPatient(u), P = ORDER_PRACTITIONER;
+  const u = me(), pt = { hair: '', spec: '', ...orderPatient(u) }, P = ORDER_PRACTITIONER;
   const box = (on, label) => `<span class="of-chk"><i class="${on ? 'on' : ''}">${on ? '✕' : ''}</i>${label}</span>`;
   const fld = (label, val, cls = '') => `<div class="of-f ${cls}"><small>${label}</small><b>${esc(val || '')}</b></div>`;
   const step = (n, t, body) => `<li><span class="of-n">${n}</span><div><b>${t}</b> ${body}</div></li>`;
@@ -55,7 +55,7 @@ R['/order-form'] = () => {
         <div class="of-grid g3b">${fld('Last name', pt.last)}${fld('First name', pt.first)}${fld('Intl.', pt.first && pt.last ? (pt.first[0] + pt.last[0]).toUpperCase() : '')}</div>
         <div class="of-grid g4">${fld('Age', pt.age)}${fld('Height', pt.ft ? `${pt.ft} ft ${pt.inch} in` : '')}${fld('Weight', pt.lbs ? pt.lbs + ' lbs' : '')}<div class="of-f"><small>Sex</small><div class="of-opts">${box(pt.sex === 'male', 'Male')}${box(pt.sex === 'female', 'Female')}</div></div></div>
         <div class="of-grid g2c">${fld('Occupation', pt.occ)}<div class="of-f"><small>Pregnant?</small><div class="of-opts">${box(pt.preg === 'yes', 'Yes')}${box(pt.preg === 'no', 'No')}</div></div></div>
-        <div class="of-grid g2"><div class="of-f"><small>Colour of hair</small><div class="of-opts">${['Black', 'Brown', 'Blond', 'Red', 'Grey'].map(c => box(false, c)).join('')}</div></div><div class="of-f"><small>Type of specimen (do not mix)</small><div class="of-opts">${['Head', 'Pubic', 'Other'].map(c => box(false, c)).join('')}</div></div></div>
+        <div class="of-grid g2"><div class="of-f"><small>Colour of hair</small><div class="of-opts">${['Black', 'Brown', 'Blond', 'Red', 'Grey'].map(c => box(pt.hair === c.toLowerCase(), c)).join('')}</div></div><div class="of-f"><small>Type of specimen (do not mix)</small><div class="of-opts">${['Head', 'Pubic', 'Other'].map(c => box(pt.spec === c.toLowerCase(), c)).join('')}</div></div></div>
         <h4>PART 3. TISSUE MINERAL ANALYSIS ORDER</h4>
         <p class="of-line">${box(true, '<b>PROFILE 1.</b> <small>LABORATORY MINERAL TEST ONLY.</small>')}</p>
         <div class="of-note"><b>PROFILES 2, 3, 4 AND 5: NOT ORDERED</b><span>This test is PROFILE 1 only (laboratory mineral test). Interpretation is provided by ${esc(P.name)}.</span></div>

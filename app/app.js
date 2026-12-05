@@ -259,7 +259,7 @@ function intakeSheet(u) {
   const row = (l, x) => x ? `<div class="is-row"><span>${l}</span><p>${esc(x)}</p></div>` : '';
   const sy = Object.entries(i.symptoms || {}), star = sy.filter(([, v]) => v === 2).map(([k]) => k), other = sy.filter(([, v]) => v === 1).map(([k]) => k);
   return `<details class="mt3 is-sheet"><summary class="sm"><b>General information sheet</b> — signed ${esc(i.signature)}, ${fmtDate(i.signedAt)}</summary><div class="is-grid mt3">
-    ${row('Sex', i.sex)}${row('Height', i.height != null ? i.height + ' ' + i.heightUnit : '')}${row('Weight', i.weight != null ? i.weight + ' ' + i.weightUnit : '')}${row('Address', [i.address, i.postcode, i.country].filter(Boolean).join(', '))}${row('Home phone', i.homePhone)}${row('Referred by', i.referral)}
+    ${row('Sex', i.sex)}${row('Height', i.height != null ? i.height + ' ' + i.heightUnit : '')}${row('Weight', i.weight != null ? i.weight + ' ' + i.weightUnit : '')}${row('Hair colour', i.hairColour)}${row('Sample type', i.specimen)}${row('Address', [i.address, i.postcode, i.country].filter(Boolean).join(', '))}${row('Home phone', i.homePhone)}${row('Referred by', i.referral)}
     ${row('Main health concerns', i.concerns)}${row('Past serious illness', i.pastIllness)}${row('Supplements', i.supplements)}${row('Medications / vaccines (5 yrs)', i.medsRaw)}
     ${row('Breakfast', i.breakfast)}${row('Lunch', i.lunch)}${row('Dinner', i.dinner)}${row('Snacks', i.snacks)}
     ${row('Tobacco', i.tobacco)}${row('Alcohol', i.alcohol)}${row('Sleep & rest', i.sleep)}${row('Exercise', i.exercise)}${row('Relaxes by', i.relax)}${row('Biggest stress', i.stress)}${row('Occupation', i.occupation)}${row('Holds stress in', i.stressBody)}${row('Spiritual beliefs', i.spiritual)}

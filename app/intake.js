@@ -41,6 +41,10 @@ R['/intake'] = () => {
       <div class="f"><span>Height</span><div class="unit-row"><input type="number" name="height" min="50" max="250" step="0.1" inputmode="decimal" value="${v('height')}" required placeholder="170"><select name="heightUnit">${['cm', 'in'].map(x => `<option ${i.heightUnit === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
       <div class="f"><span>Weight</span><div class="unit-row"><input type="number" name="weight" min="20" max="400" step="0.1" inputmode="decimal" value="${v('weight')}" required placeholder="70"><select name="weightUnit">${['kg', 'lb', 'st'].map(x => `<option ${i.weightUnit === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     </div>
+    <div class="grid md2">
+      <div class="f"><span>Colour of hair</span><div class="seg" role="radiogroup" aria-label="Colour of hair">${[['black', 'Black'], ['brown', 'Brown'], ['blond', 'Blond'], ['red', 'Red'], ['grey', 'Grey']].map(([k, l]) => `<label class="seg-o"><input type="radio" name="hairColour" value="${k}" ${i.hairColour === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
+      <div class="f"><span>Type of hair sample <span class="muted">(do not mix)</span></span><div class="seg" role="radiogroup" aria-label="Type of hair sample">${[['head', 'Head'], ['pubic', 'Pubic'], ['other', 'Other']].map(([k, l]) => `<label class="seg-o"><input type="radio" name="specimen" value="${k}" ${(i.specimen || 'head') === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
+    </div>
     <details class="ik-opt" ${i.address || i.postcode || i.homePhone ? 'open' : ''}><summary>Address and home phone <span class="muted">(optional)</span></summary>
       ${tx('address', 'Address', 'autocomplete="street-address"')}
       <div class="grid md2"><label class="f"><span>Country</span><select name="country"><option value="">Choose…</option>${DeltaCountries.COUNTRIES.map(([n]) => `<option ${i.country === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${tx('postcode', 'Post code', 'autocomplete="postal-code"')}</div>
