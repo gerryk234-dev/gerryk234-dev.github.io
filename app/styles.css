@@ -1348,3 +1348,6 @@ nav.main .count { background: #c0392b; color: #fff; border-radius: 999px; font-s
 @media (max-width: 520px) { .pg-change li { grid-template-columns: 1fr 1fr; } .pg-ch { grid-column: 1 / -1; } .pg-controls select { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .chart polyline.draw { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; } }
 html.motion-off .chart polyline.draw { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+.sample-steps li { margin: .5rem 0; line-height: 1.55; }
+.sample-steps b { color: var(--fg); }
+.sample-sheet { width: 100%; max-width: 30rem; border-radius: .8rem; border: 1px solid var(--border); display: block; }
