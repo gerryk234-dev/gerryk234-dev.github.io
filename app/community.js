@@ -110,7 +110,7 @@ R['/centre/feed'] = q => {
     ${member ? `<form class="card mt6 composer" data-form="feed-post"><div class="f-head"><span class="f-av" aria-hidden="true">${esc(u.name[0])}</span><textarea name="text" rows="2" maxlength="600" required placeholder="Share a win, a thank-you or a question…" aria-label="Share with the community"></textarea></div>
       <div class="flex mt3 between"><div class="chips" role="group" aria-label="Tag">${Object.entries(TAGS).map(([k, [i, l]]) => `<label class="chip tagchip"><input type="radio" name="tag" value="${k}"> ${i} ${l}</label>`).join('')}</div>
       <div class="flex"><label class="chk xs" style="margin:0"><input type="checkbox" name="anon"> Anonymous</label><button class="btn xs">Share ♥</button></div></div></form>`
-      : `<div class="card mt6 sm">${u ? 'Your membership has paused — renew to post and reply.' : '<a href="#/join">Join DELTA</a> to post, reply and send love. Updates from the DELTA team are open to everyone.'}</div>`}
+      : `<div class="card mt6 sm">${u ? 'Your membership has paused — renew to post and reply.' : '<a href="#/join">START YOUR DELTA ANALYSIS</a> to post, reply and send love. Updates from the DELTA team are open to everyone.'}</div>`}
     <div class="chips mt6" role="group" aria-label="Filter"><a class="chip ${tag ? '' : 'on'}" href="#/centre/feed">All</a>${Object.entries(TAGS).map(([k, [i, l]]) => `<a class="chip ${tag === k ? 'on' : ''}" href="#/centre/feed?tag=${k}">${i} ${l}</a>`).join('')}</div>
     <div class="stack mt6">${feed.map(feedItem).join('') || '<p class="muted">Nothing here yet.</p>'}</div>
   </section></main>`;

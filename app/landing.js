@@ -16,7 +16,7 @@ R['/'] = () => `<main id="main" class="landing">
     <div class="landing-copy">
       <h1 class="landing-title"><span class="lt-the">The</span> <span class="metal">DELTA</span> <span class="lt-method">Method</span></h1>
       <ol class="method-steps" aria-label="The DELTA Method in four steps">${METHOD_STEPS.map(([t, to, ico], i) => `<li style="--i:${i}"><a href="${to}"><span class="ms-n" aria-hidden="true">${ico}</span><span class="ms-k">Step ${i + 1}</span><b>${t}</b></a></li>`).join('')}</ol>
-      <div class="landing-cta"><a href="#/join" class="btn lg">Join the DELTA Experience</a><a href="#/explore" class="btn ghost lg">Explore DELTA →</a></div>
+      <div class="landing-cta"><a href="#/join" class="btn lg">START YOUR DELTA ANALYSIS</a><a href="#/explore" class="btn ghost lg">Explore DELTA →</a></div>
     </div>
   </section>
 </main>`;

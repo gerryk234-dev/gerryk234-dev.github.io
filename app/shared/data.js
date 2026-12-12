@@ -19,9 +19,10 @@ const PILLARS = [
   { id: 'release', n: 5, name: 'RELEASE', image: 'brand/release.jpg', alt: 'Two people laughing outdoors', short: 'Feel and let go — notice tension, and leave room for laughter.', tag: 'Feel, Express & Let Go', icon: '✦',
     summary: 'TER (Timeline Emotional Release), BTR (Body Tension Release) and ST (The Stillness Technique) — gentle, non-forcing practices — plus LAUGHOLOGY as a distinct entry point.',
     lessons: ['TER — present emotions & gentle timeline reflection', 'BTR — noticing and softening tension', 'ST — The Stillness Technique', 'Tapping: an introduction', 'LAUGHOLOGY: why laughter matters'] },
-  { id: 'rest', n: 6, name: 'REST', image: 'brand/rest.jpg', alt: 'A calm bedroom in the evening', short: 'Restore — an evening routine and sleep treated as the practice.', tag: 'Restore & Renew', icon: '☾',
-    summary: 'Sleep, recovery, evening routines, breathing, relaxation, massage, restorative practices and spiritual peace.',
-    lessons: ['Sleep foundations', 'An evening wind-down routine', 'Breathing for relaxation', 'Self-massage basics', 'Restorative practice', 'Finding peace'] },
+  { id: 'rest', n: 6, name: 'BOOST', image: 'brand/earth.jpg', alt: 'Sunrise lighting up the Earth', short: 'Targeted support — supplements matched to your analysis and simple DIY detox protocols.', tag: 'Targeted Support & Detox', icon: '✚',
+    summary: 'Targeted supplements based on your DELTA analysis (subject to health screening), when to take them through the day, and DIY detox protocols you can follow at home.',
+    note: 'Your personal supplement plan lives on your Today page and in your Mineral Intelligence report.',
+    lessons: ['Why targeted supplements', 'Reading your supplement plan', 'Timing: morning, lunch & dinner', 'Detox: what it is and isn\'t', 'DIY detox protocols at home', 'Safety first: when to check with a professional'] },
 ];
 
 const EPISODES = [
@@ -30,7 +31,7 @@ const EPISODES = [
   { id: 'e5', n: 5, title: 'Laughing your way to RELEASE', date: '2026-10-07', topics: ['RELEASE', 'Humour'], host: 'Founder', guest: 'Guest comedian', mins: 41, access: 'members', desc: 'Why laughter belongs in a wellbeing practice — with a lot of laughing.' },
   { id: 'e4', n: 4, title: 'Damp, mould and the spaces we live in', date: '2026-09-23', topics: ['SPACE'], host: 'Founder', guest: 'Building surveyor', mins: 47, access: 'public', desc: 'Practical awareness of home conditions and how to create better spaces.' },
   { id: 'e3', n: 3, title: 'The DELTA Energy Circuit explained', date: '2026-09-09', topics: ['GROUND', 'Awakening'], host: 'Founder', guest: '', mins: 33, access: 'members', desc: 'A walk-through of the golden-energy visualisation, standing and lying.' },
-  { id: 'e2', n: 2, title: 'Sleep, rest and renewal', date: '2026-08-26', topics: ['REST'], host: 'Founder', guest: 'Sleep coach', mins: 44, access: 'public', desc: 'Evening routines and restorative practices that support rest.' },
+  { id: 'e2', n: 2, title: 'Sleep, rest and renewal', date: '2026-08-26', topics: ['BODY'], host: 'Founder', guest: 'Sleep coach', mins: 44, access: 'public', desc: 'Evening routines and restorative practices that support rest.' },
   { id: 'e1', n: 1, title: 'Welcome to DELTA — From Analysis to Awakening', date: '2026-08-12', topics: ['Founder', 'Six Pillars'], host: 'Founder', guest: '', mins: 29, access: 'public', desc: 'Introducing the six pillars and the idea behind the DELTA Experience.' },
 ];
 
@@ -106,10 +107,10 @@ const RULESETS = {
         text: 'Your calcium-to-magnesium ratio is above the interval DELTA uses. We explain what this ratio is generally thought to reflect in the "Calcium & magnesium" video.',
         lessons: ['body', 'rest'], prog: 'Education: Ca/Mg balance video & food sources', supplement: false },
       { id: 'NAK-LOW', when: (v, r) => r['Na/K'] < 2, title: 'Lower sodium-to-potassium ratio',
-        text: 'Your sodium-to-potassium ratio is below the DELTA interval. Many practitioners associate this ratio with energy patterns; we suggest starting with the MOVE and REST pillars.',
+        text: 'Your sodium-to-potassium ratio is below the DELTA interval. Many practitioners associate this ratio with energy patterns; we suggest starting with the MOVE and BOOST pillars.',
         lessons: ['move', 'rest'], prog: 'Daily brisk walk & evening wind-down routine', supplement: false },
       { id: 'NA-LOW', when: v => v.Na < 20, title: 'Sodium below reference interval',
-        text: 'Your sodium reading sits below the laboratory band. We cover hydration and everyday energy in the BODY and REST lessons.',
+        text: 'Your sodium reading sits below the laboratory band. We cover hydration and everyday energy in the BODY and BOOST lessons.',
         lessons: ['body', 'rest'], prog: 'Hydration habits lesson & evening routine', supplement: false },
       { id: 'ZN-LOW', when: v => v.Zn < 12, title: 'Zinc below reference interval',
         text: 'Your zinc reading is below the reference interval. Zinc-containing foods are covered in BODY lessons.',
@@ -182,7 +183,7 @@ const BOOKS = [
   ['comedy', 'Born Standing Up', 'Steve Martin', 'A warm, funny memoir about a life in comedy.'],
   ['comedy', 'Yes Please', 'Amy Poehler', 'Stories, jokes and kind advice.'],
   ['ground', 'Breath', 'James Nestor', 'A lively look at how we breathe — pairs well with GROUND.'],
-  ['rest', 'Why We Sleep', 'Matthew Walker', 'An accessible book on sleep — pairs with REST.'],
+  ['rest', 'Why We Sleep', 'Matthew Walker', 'An accessible book on sleep — pairs with BODY.'],
   ['environment', 'The Life-Changing Magic of Tidying Up', 'Marie Kondo', 'Creating calmer spaces — pairs with SPACE.'],
   ['move', 'Born to Run', 'Christopher McDougall', 'A story about the joy of running — pairs with MOVE.'],
 ].map(([practice, title, author, why]) => ({ practice, title, author, why }));
