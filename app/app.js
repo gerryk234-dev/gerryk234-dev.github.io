@@ -209,7 +209,7 @@ function footer() {
 function demobar() {
   if (!S.demo) return '';
   const u = me(), ps = S.personas || [];
-  const quick = ['Sam', 'Alex', 'Pat', 'Founder', 'Practitioner'].map(n => ps.find(p => p.name.startsWith(n))).filter(Boolean);
+  const quick = ['Sam', 'Alex', 'Pat'].map(n => ps.find(p => p.name.startsWith(n))).filter(Boolean);
   const who = u ? `${esc(u.name.split(' ')[0])} · ${u.role === 'member' ? 'member' : u.role}` : 'Visitor';
   /* A discreet floating control: switch who you're viewing as, move the demo clock, open the mailbox, reset. */
   return `<details class="demotools demo-pill"${demoOpen ? ' open' : ''}><summary aria-label="Demo controls"><span class="dp-dot" aria-hidden="true"></span><span class="dp-lbl">Live demo</span><span class="dp-who">${who}</span></summary>
@@ -286,7 +286,7 @@ function adminNav() {
     '/admin/voice': S.voiceNotes.filter(v => v.status === 'requested').length,
     '/admin/moderation': S.laughs.filter(l => l.status === 'pending').length + S.posts.filter(p => p.reported).length,
   };
-  return subnav([['/admin', 'Dashboard'], ['/admin/members', 'Members'], ['/admin/upload', 'Lab upload'], ['/admin/exceptions', 'Exceptions'], ['/admin/safety', 'Safety'], ['/admin/reports', 'Reports'], ['/admin/analyses', 'Client charts'], ['/admin/voice', 'Voice notes'], ['/admin/lessons', 'Lessons'], ['/admin/content', 'Content'], ['/admin/moderation', 'Moderation'], ['/admin/partners', 'Partners'], ['/admin/rules', 'Rules'], ['/admin/settings', 'Settings'], ['/admin/audit', 'Audit log'], ['/admin/assistant', 'AI Assistant'], ['/portal', 'Member Portal']].filter(([to]) => to === '/portal' || canArea(to)), c);
+  return subnav([['/admin', 'Dashboard'], ['/admin/intelligence', 'Mineral Intelligence'], ['/admin/members', 'Members'], ['/admin/upload', 'Lab upload'], ['/admin/exceptions', 'Exceptions'], ['/admin/safety', 'Safety'], ['/admin/reports', 'Reports'], ['/admin/analyses', 'Client charts'], ['/admin/voice', 'Voice notes'], ['/admin/lessons', 'Lessons'], ['/admin/content', 'Content'], ['/admin/moderation', 'Moderation'], ['/admin/partners', 'Partners'], ['/admin/rules', 'Rules'], ['/admin/settings', 'Settings'], ['/admin/audit', 'Audit log'], ['/admin/assistant', 'AI Assistant'], ['/portal', 'Member Portal']].filter(([to]) => to === '/portal' || canArea(to)), c);
 }
 const page = (inner, cls = 'wide') => `<main id="main" tabindex="-1" class="page"><div class="${cls}">${inner}</div></main>`;
 const back = (to, l) => `<a href="#${to}" class="sm muted" style="text-decoration:none">← ${l}</a>`;
@@ -484,7 +484,7 @@ R['/login'] = (q = {}) => {
     ${loginSent ? `<div class="card hl mt6 sm"><b>Check your email.</b> If <b>${esc(loginSent)}</b> has a DELTA account, a sign-in link is on its way. It works once and expires in 20 minutes.${S.demo ? (STATIC ? ' <a href="#/dev/mailbox">Open the dev mailbox</a>.' : ' <a href="/dev/mailbox" target="_blank" rel="noopener">Open the dev mailbox</a>.') : ''}</div>`
       : `<form class="stack" data-form="login-email"><label class="f"><span>Email address</span><input type="email" name="email" required autocomplete="email"></label><button class="btn block">Email me a sign-in link</button><p class="xs muted center">No password needed. New here? <a href="#/register">Create an account</a>.</p></form>`}
     ${S.demo && S.personas.length ? `<hr class="sep"><p class="xs muted">Demo mode: sign in instantly as a persona to see each stage of the journey.</p>
-    <div class="stack mt3">${S.personas.map(p => `<button class="inner flex between" style="width:100%;background:none;color:var(--fg);cursor:pointer;font:inherit;text-align:left" data-act="login" data-id="${p.id}"><span>${esc(p.name)}</span><span class="xs muted">${esc(p.desc.replace('_', ' '))}</span></button>`).join('')}</div>` : ''}</div></main>`;
+    <div class="stack mt3">${S.personas.filter(p => p.role === 'member').map(p => `<button class="inner flex between" style="width:100%;background:none;color:var(--fg);cursor:pointer;font:inherit;text-align:left" data-act="login" data-id="${p.id}"><span>${esc(p.name)}</span><span class="xs muted">${esc(p.desc.replace('_', ' '))}</span></button>`).join('')}</div>` : ''}</div></main>`;
 };
 R['/register'] = () => {
   if (me()) return page(`<div class="card center"><p>You're already signed in as <b>${esc(me().name)}</b>.</p><a href="#/join" class="btn mt4">START YOUR DELTA ANALYSIS</a></div>`, 'narrow');
@@ -607,6 +607,7 @@ R['/report'] = (q = {}) => {
   const e = evaluate(t.minerals, t.toxic, t.ruleset);
   return portalNav() + page(`<div class="flex between"><h1>Mineral Intelligence report</h1><div class="chips">${pub.map((x, i) => `<button class="chip ${x === t ? 'on' : ''}" data-act="nav" data-to="/report?t=${i}">Test ${i + 1} · ${fmtDate(x.publishedAt)}</button>`).join('')}</div></div>
   <p class="xs muted mt2">Prepared ${fmtDate(t.generatedAt)} · rule set <span class="mono">${esc(t.ruleset)}</span> · published ${fmtDate(t.publishedAt)}</p>
+  ${miClientCard(t)}
   <div class="mt6">${rangeChart(t.minerals)}</div>
   <div class="mt6">${progressChart(snapsOf(u))}</div>
   <div class="card mt6"><h2 class="gold">Your values</h2><div class="tablewrap mt4"><table><thead><tr><th>Mineral</th><th>Result</th><th>Laboratory band</th><th>Reading</th></tr></thead><tbody>
@@ -706,7 +707,7 @@ const canArea = area => S.role === 'admin' || (S.perms || []).includes(area);
 function adminGuard(path) {
   const u = me();
   if (!u) return needLogin();
-  if (!isStaff(u)) return page(`<div class="card center"><p class="muted">The admin area is for DELTA staff.${S.demo ? ' <a href="#/login">Switch to the Founder persona</a> to explore it.' : ''}</p></div>`, 'narrow');
+  if (!isStaff(u)) return page(`<div class="card center"><p class="muted">The admin area is for DELTA staff.</p></div>`, 'narrow');
   if (!canArea(path)) return adminNav() + page(`<div class="card"><p class="muted">Your role (<b>${u.role}</b>) does not have access to this area.</p></div>`);
   return null;
 }
@@ -1172,7 +1173,7 @@ const A = {
 const obj = d => Object.fromEntries(d.entries());
 const F = {
   join(f, d) { const b = obj(d); return act('checkout', { ...b, voice: !!b.voice, terms: !!b.terms, marketing: !!b.marketing }); },
-  'login-email'(f, d) { return act('login-request', { email: d.get('email') }, { refresh: false }).then(r => { if (r) { loginSent = d.get('email'); render(); } }); },
+  'login-email'(f, d) { return act('login-request', { email: d.get('email') }, { refresh: false }).then(async r => { if (!r) return; if (r.go) { await load(); go(r.go); return; } loginSent = d.get('email'); render(); }); },
   async 'member-upload'(f, d) { const file = await fileToB64(d.get('file')); return act('member-upload', { file }); },
   async 'import-members'(f, d) {
     const file = d.get('csv'); if (!file || !file.size) return;

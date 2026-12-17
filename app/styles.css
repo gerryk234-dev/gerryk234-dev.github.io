@@ -1407,3 +1407,14 @@ html.motion-off .chart polyline.draw { stroke-dasharray: none; stroke-dashoffset
   body[data-route="order-form"]::before, body[data-route="order-form"]::after { display: none !important; }
 }
 @media print { html:has(body[data-route="order-form"]) { color-scheme: light !important; } }
+
+/* DELTA Mineral Intelligence report */
+.mi-doc h2.mi-h1{font-size:1.45rem;letter-spacing:.04em;margin:0}
+.mi-doc h3.mi-h2{font-size:1.05rem;letter-spacing:.12em;color:var(--gold,#e6bc6c);margin:.35rem 0 0}
+.mi-doc h4.mi-h3{font-size:.95rem;letter-spacing:.1em;text-transform:uppercase;margin:.35rem 0 1rem;opacity:.85}
+.mi-doc h5.mi-h4{font-size:1.02rem;margin:1.4rem 0 .4rem;color:var(--gold,#e6bc6c)}
+.mi-doc p{margin:.55rem 0;line-height:1.65}
+.mi-doc .mi-list{margin:.5rem 0 .5rem 1.2rem;line-height:1.6}
+.mi-doc table td,.mi-doc table th{font-size:.88rem}
+.mi-preview{max-height:70vh;overflow:auto;padding-right:.4rem}
+@media print{body:has(.mi-client) .mi-client{box-shadow:none;border:0}}
