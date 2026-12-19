@@ -1418,3 +1418,7 @@ html.motion-off .chart polyline.draw { stroke-dasharray: none; stroke-dashoffset
 .mi-doc table td,.mi-doc table th{font-size:.88rem}
 .mi-preview{max-height:70vh;overflow:auto;padding-right:.4rem}
 @media print{body:has(.mi-client) .mi-client{box-shadow:none;border:0}}
+
+/* Phone menu open: solid background, and the floating buttons step aside so nothing hides the menu. */
+body.menu-open .demo-pill, body.menu-open .fab, body.menu-open .ai-drawer { display: none !important; }
+@media (max-width: 1000px) { body.menu-open header.site { background: #05070d; } body.menu-open nav.main.open { padding-bottom: 2rem; } }

@@ -197,7 +197,7 @@ function header() {
     <a class="brand" href="#/"><span class="logo-live">${logo()}</span><div><div class="t1">DELTA</div><div class="t2">Analysis · Intelligence · Method</div></div></a>
     <button class="menu-btn" data-act="menu" aria-expanded="false" aria-controls="mainnav" aria-label="Open menu"><span></span></button>
     <nav class="main" id="mainnav" aria-label="Main"><div>
-      ${u ? memberMenu(u, path.split('?')[0]) + '<span class="nav-sp"></span>' + (isStaff(u) ? a('/admin', 'Admin', 'strong') : '') : chapterNav(path.split('?')[0]) + '<span class="nav-sp"></span>' + a('/login', 'Sign in') + a('/register', 'Sign up', 'strong')}
+      ${u ? (isStaff(u) ? staffMenu(u, path.split('?')[0]) : memberMenu(u, path.split('?')[0]) + '<span class="nav-sp"></span>') : chapterNav(path.split('?')[0]) + '<span class="nav-sp"></span>' + a('/login', 'Sign in') + a('/register', 'Sign up', 'strong')}
     </div></nav></div></header>`;
 }
 function footer() {
@@ -277,15 +277,37 @@ function memberMenu(u, path) {
     + (STATIC ? `<a href="../" style="--i:5">◁ DELTA website</a>` : '')
     + `<button class="linkbtn nav-out" style="--i:6" data-act="logout">Sign out</button>`;
 }
-function adminNav() {
+/* Staff (admin / practitioner) menu: only the tools and dashboards they use, grouped. */
+const STAFF_GROUPS = [
+  ['◉', 'Dashboards', [['/admin', 'Dashboard'], ['/admin/assistant', 'AI Assistant'], ['/admin/audit', 'Audit log']]],
+  ['✦', 'Reports', [['/admin/intelligence', 'Mineral Intelligence'], ['/admin/upload', 'Lab upload'], ['/admin/exceptions', 'Exceptions'], ['/admin/safety', 'Safety'], ['/admin/reports', 'Reports'], ['/admin/analyses', 'Client charts'], ['/admin/voice', 'Voice notes']]],
+  ['♥', 'Clients', [['/admin/members', 'Members'], ['/admin/intelligence?view=customers', 'Test customers'], ['/admin/moderation', 'Moderation']]],
+  ['△', 'Content', [['/admin/lessons', 'Lessons'], ['/admin/content', 'Content'], ['/admin/partners', 'Partners'], ['/admin/rules', 'Rules'], ['/admin/settings', 'Settings']]],
+];
+function staffMenu(u, path) {
+  const c = adminCounts(), full = location.hash.slice(1);
+  const ok = to => (to.includes('view=customers') ? S.demo && canArea('/admin/intelligence') : canArea(to.split('?')[0]));
+  const groups = STAFF_GROUPS.map(([ico, name, items]) => [ico, name, items.filter(([to]) => ok(to))]).filter(g => g[2].length);
+  const isOn = to => (to.includes('?') ? full === to : path === to && !(to === '/admin/intelligence' && full.includes('view=customers')));
+  return groups.map(([ico, name, items], i) => { const on = items.some(([to]) => isOn(to)), n = items.reduce((k, [to]) => k + (c[to] || 0), 0);
+    return `<div class="nav-item ${on ? 'on' : ''}" style="--i:${i}"><a href="#${items[0][0]}" class="nav-top ${on ? 'active' : ''}" aria-haspopup="true">${ico} ${name}${n ? ` <span class="count">${n}</span>` : ''}<span class="caret" aria-hidden="true">▾</span></a>
+    <div class="drop" role="group" aria-label="${esc(name)}">${items.map(([to, l]) => `<a href="#${to}" class="${isOn(to) ? 'active' : ''}">${esc(l)}${c[to] ? ` <span class="count">${c[to]}</span>` : ''}</a>`).join('')}</div></div>`; }).join('')
+    + `<a href="#/account" style="--i:5" class="${path === '/account' ? 'active' : ''}">⚙ Account</a>`
+    + (STATIC ? `<a href="../" style="--i:6">◁ DELTA website</a>` : '')
+    + `<button class="linkbtn nav-out" style="--i:7" data-act="logout">Sign out</button>`;
+}
+function adminCounts() {
   const tests = members().flatMap(u => u.tests.map(t => ({ u, t })));
-  const c = {
+  return {
     '/admin/exceptions': tests.filter(x => x.t.status === 'validation_needed').length,
     '/admin/safety': tests.filter(x => x.t.status === 'safety_review').length,
     '/admin/reports': tests.filter(x => x.t.status === 'ready_to_publish').length,
     '/admin/voice': S.voiceNotes.filter(v => v.status === 'requested').length,
     '/admin/moderation': S.laughs.filter(l => l.status === 'pending').length + S.posts.filter(p => p.reported).length,
   };
+}
+function adminNav() {
+  const c = adminCounts();
   return subnav([['/admin', 'Dashboard'], ['/admin/intelligence', 'Mineral Intelligence'], ['/admin/members', 'Members'], ['/admin/upload', 'Lab upload'], ['/admin/exceptions', 'Exceptions'], ['/admin/safety', 'Safety'], ['/admin/reports', 'Reports'], ['/admin/analyses', 'Client charts'], ['/admin/voice', 'Voice notes'], ['/admin/lessons', 'Lessons'], ['/admin/content', 'Content'], ['/admin/moderation', 'Moderation'], ['/admin/partners', 'Partners'], ['/admin/rules', 'Rules'], ['/admin/settings', 'Settings'], ['/admin/audit', 'Audit log'], ['/admin/assistant', 'AI Assistant'], ['/portal', 'Member Portal']].filter(([to]) => to === '/portal' || canArea(to)), c);
 }
 const page = (inner, cls = 'wide') => `<main id="main" tabindex="-1" class="page"><div class="${cls}">${inner}</div></main>`;
@@ -574,7 +596,7 @@ R['/portal'] = () => {
       : ''}
     ${u.intake?.complete && ['sample_pending', 'lab_processing'].includes(stage) ? `<form class="card dropzone" data-form="member-upload"><h2>Already have an ARL or Trace Elements HTMA report?</h2><p class="sm muted mt2">We can use both for your DELTA analysis. Upload the PDF or CSV from Analytical Research Labs (ARL) or Trace Elements Inc. and we'll read your results in automatically — a guide checks every value against the original.</p><p class="sm mt2">We will notify you once we have received and processed your DELTA graph, analysis and intelligence report — you can then progress to our DELTA MINERAL METHOD 🙂</p>
       <p class="form-error mt2" role="alert" tabindex="-1" hidden></p>
-      <label class="f mt3"><span>ARL or Trace Elements report (PDF or CSV)</span><input type="file" name="file" accept=".pdf,.csv,application/pdf,text/csv" required></label>
+      <label class="f mt3"><span>ARL or Trace Elements report (PDF or CSV)</span><input type="file" name="file" required></label>
       <div class="flex mt3"><button class="btn xs">Upload and read my report</button>${S.demo ? `<a class="xs" href="samples/lab-report-grace-kim.pdf" target="_blank" rel="noopener">Demo: sample report for Grace Kim</a>` : ''}</div></form>` : ''}
     ${!u.intake?.complete || stage === 'sample_pending' ? '' : ['lab_processing', 'validation_needed', 'ready_to_publish'].includes(stage) ? `<div class="card"><h2>Your sample is with the laboratory</h2><p class="sm muted mt2">${stage === 'validation_needed' ? 'Our team is double-checking your laboratory data before your report is prepared.' : stage === 'ready_to_publish' ? 'Your report is prepared and will be released shortly.' : "We will notify you once we have received and processed your DELTA graph, analysis and intelligence report — you can then progress to our DELTA MINERAL METHOD 🙂"}</p></div>`
       : stage === 'safety_review' ? `<div class="card hl"><h2>A guide is reviewing your file</h2><p class="sm muted mt2">Your results are in. Because of something in your intake or results, a guide reviews your file before your report and any personal programme are released. General lessons stay available.</p></div>` : ''}
@@ -771,7 +793,7 @@ R['/admin/upload'] = (q = {}) => {
   ${ready.length ? `<form class="card stack mt8" data-form="upload">
     <label class="f"><span>Client</span><select name="u">${ready.map(x => `<option value="${x.u.id}" ${x.u.id === sel ? 'selected' : ''}>${esc(x.u.name)} — ${stageLabel(x.t.status)} (ordered ${fmtDate(x.t.created)})</option>`).join('')}</select></label>
     <label class="f"><span>Name as printed on the lab report</span><input type="text" name="name" value="${esc(user(sel)?.name || '')}" required></label>
-    <div class="dropzone"><label class="f"><span><b class="gold">Lab report — PDF or CSV</b> · the values and patient name are read in automatically below</span><input type="file" name="pdf" accept=".pdf,.csv,application/pdf,text/csv" data-act="read-doc"></label>
+    <div class="dropzone"><label class="f"><span><b class="gold">Lab report — PDF or CSV</b> · the values and patient name are read in automatically below</span><input type="file" name="pdf" data-act="read-doc"></label>
       <p class="xs muted mt2">Try it: <a href="samples/lab-report-lee-chen.pdf" target="_blank" rel="noopener">sample lab report (PDF)</a> · <a href="samples/lab-results-lee-chen.csv" target="_blank" rel="noopener">sample results (CSV)</a> — both for Lee Chen.</p>
       <div id="doc-summary" class="mt2" aria-live="polite"></div></div>
     <label class="f"><span>Values — one per line: <span class="mono">Symbol, value, unit</span> (filled in from the document; you can correct them)</span><textarea class="code" name="data" rows="10" required>${esc(Domain.demoLab())}</textarea></label>
@@ -916,6 +938,7 @@ function notFound() { return page(`<h1>Page not found</h1><p class="mt4"><a href
 
 /* ───────────────────────── router ───────────────────────── */
 function render() {
+  document.body.classList.remove('menu-open');
   const [path, qs] = (location.hash.slice(1) || '/').split('?');
   const q = Object.fromEntries(new URLSearchParams(qs || ''));
   const parts = path.split('/').filter(Boolean);
@@ -1074,7 +1097,7 @@ const A = {
   'prog-min'(el) { progView.min = el.value; const y = scrollY; render(); scrollTo(0, y); },
   'start-fresh'() { try { Object.keys(localStorage).filter(k => k.startsWith('delta_')).forEach(k => localStorage.removeItem(k)); } catch { /* storage unavailable */ } location.hash = '#/'; location.reload(); },
   motion() { try { localStorage.setItem('delta_motion', motionMoving() ? 'off' : 'on'); } catch { /* storage unavailable */ } applyMotion(); render(); },
-  menu(el) { const n = document.getElementById('mainnav'), open = n.classList.toggle('open'); el.setAttribute('aria-expanded', open); el.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); },
+  menu(el) { const n = document.getElementById('mainnav'), open = n.classList.toggle('open'); document.body.classList.toggle('menu-open', open); el.setAttribute('aria-expanded', open); el.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); },
   skip(el, ev) { ev.preventDefault(); const m = document.getElementById('main'); m?.focus(); m?.scrollIntoView(); },
   nav(el) { go(el.dataset.to); },
   clock(el) { act('clock', { days: +el.dataset.days }); },

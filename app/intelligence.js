@@ -61,9 +61,9 @@ function miBenchView(q) {
     <form class="stack mt4" data-form="mi-bench">
       <div class="grid md3"><label class="f"><span>First name (optional)</span><input name="firstName" maxlength="40" placeholder="Test client"></label><label class="f"><span>Age</span><input name="age" type="number" min="1" max="119"></label><label class="f"><span>Sex</span><select name="sex"><option value="">—</option><option>female</option><option>male</option></select></label></div>
       <fieldset class="card"><legend class="label">Current report</legend><label class="f"><span>Paste text</span><textarea class="code" name="current" rows="8" placeholder="Ca, 48, mg%&#10;Mg, 5.1, mg%&#10;Na, 21, mg%&#10;K, 9, mg%&#10;Zn, 17, mg%&#10;Cu, 2.3, mg%&#10;Pb, 0.03, mg%"></textarea></label>
-        <div class="grid md2"><label class="f"><span>…or a PDF / CSV file</span><input type="file" name="currentFile" accept=".pdf,.csv,application/pdf,text/csv"></label><label class="f"><span>Test date</span><input name="currentDate" type="date"></label></div></fieldset>
+        <div class="grid md2"><label class="f"><span>…or a file: PDF, CSV or a photo of the report</span><input type="file" name="currentFile"></label><label class="f"><span>Test date</span><input name="currentDate" type="date"></label></div></fieldset>
       <details class="card"><summary class="label">Previous report (for a retest) — optional</summary><label class="f mt3"><span>Paste text</span><textarea class="code" name="previous" rows="6"></textarea></label>
-        <div class="grid md2"><label class="f"><span>…or a PDF / CSV file</span><input type="file" name="previousFile" accept=".pdf,.csv,application/pdf,text/csv"></label><label class="f"><span>Test date</span><input name="previousDate" type="date"></label></div></details>
+        <div class="grid md2"><label class="f"><span>…or a file: PDF, CSV or a photo of the report</span><input type="file" name="previousFile"></label><label class="f"><span>Test date</span><input name="previousDate" type="date"></label></div></details>
       <label class="f"><span>Notes for the AI (optional — e.g. symptoms, goals, what to focus on)</span><textarea name="notes" rows="3"></textarea></label>
       <div class="flex"><button class="btn">✦ Write the test report</button><button type="button" class="btn ghost xs" data-act="mi-bench-sample">Fill in a sample report</button></div></form></section>
     ${runs.length ? `<h2 class="mt6">Recent test runs</h2><div class="tablewrap mt3"><table><thead><tr><th>Run</th><th>When</th><th>Mode</th><th></th></tr></thead><tbody>${runs.map(r => `<tr><td>${esc(r.label)}</td><td class="xs">${fmtDate(r.at)} · ${esc(r.by)}</td><td class="xs">${r.mode === 'claude' ? 'Claude' : 'Rules'}</td><td><a class="btn ghost xs" href="#/admin/intelligence?view=bench&run=${r.id}">Open</a></td></tr>`).join('')}</tbody></table></div>` : ''}`;
@@ -150,7 +150,7 @@ Object.assign(A, {
 Object.assign(F, {
   'mi-save'(f, d) { return act('mi-save', { userId: f.dataset.u, testId: f.dataset.t, ...obj(d) }); },
   async 'mi-bench'(f, d) {
-    const part = async k => { const file = await fileToB64(d.get(k + 'File')); const text = String(d.get(k) || ''); return file || text.trim() ? { text, file, date: d.get(k + 'Date') || '' } : null; };
+    const part = async k => { const f0 = d.get(k + 'File'), file = f0 && /^image\//.test(f0.type) ? await photoToB64(f0) : await fileToB64(f0); const text = String(d.get(k) || ''); return file || text.trim() ? { text, file, date: d.get(k + 'Date') || '' } : null; };
     const btn = f.querySelector('button.btn'); const was = btn.textContent; btn.textContent = S.mi?.ai.on ? 'Claude is writing… (about a minute)' : 'Writing…';
     const r = await act('mi-bench', { current: await part('current'), previous: await part('previous'), firstName: d.get('firstName'), age: d.get('age'), sex: d.get('sex'), notes: d.get('notes') });
     btn.textContent = was; return r;
@@ -158,6 +158,17 @@ Object.assign(F, {
   'ai-lesson'(f, d) { return act('ai-lesson', obj(d)).then(r => { if (r) f.reset(); return r; }); },
   'ai-key'(f, d) { return act('ai-key', { key: d.get('key'), health: !!d.get('health') }); },
 });
+
+/* Phone photos are large: shrink to at most 2000px (plenty to read a lab report) before sending to the AI. */
+function photoToB64(f) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => { const k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res({ name: f.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.88).split(',')[1] }); };
+    img.onerror = () => { URL.revokeObjectURL(url); fileToB64(f).then(res); };
+    img.src = url;
+  });
+}
 
 /* Shown on the client's My report page once approved. */
 function miClientCard(t) {
