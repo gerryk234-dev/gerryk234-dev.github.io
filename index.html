@@ -563,4 +563,6 @@ route();
  viewer.addEventListener('close',()=>{viewerImage.removeAttribute('src'); if(previousFocus&&previousFocus.isConnected)previousFocus.focus();});
  window.addEventListener('hashchange',()=>{if(viewer.open)closeViewer();});
 })();
-</script></body></html>
+</script><script>/* Sign in: always open the newest version of the app (phones can keep an old copy). */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="app/#/login"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();location.href='app/?t='+Date.now()+'#/login';});</script>
+</body></html>
