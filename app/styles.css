@@ -1422,3 +1422,4 @@ html.motion-off .chart polyline.draw { stroke-dasharray: none; stroke-dashoffset
 /* Phone menu open: solid background, and the floating buttons step aside so nothing hides the menu. */
 body.menu-open .demo-pill, body.menu-open .fab, body.menu-open .ai-drawer { display: none !important; }
 @media (max-width: 1000px) { body.menu-open header.site { background: #05070d; } body.menu-open nav.main.open { padding-bottom: 2rem; } }
+@media (max-width: 700px) { main.page, main.centre { padding-bottom: 6rem; } }
